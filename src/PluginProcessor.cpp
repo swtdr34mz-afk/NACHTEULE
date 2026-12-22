@@ -31,7 +31,7 @@ bool NachteuleProcessor::isBusesLayoutSupported(const BusesLayout &l) const
 }
 static ne::Voicing voicing(const NachteuleProcessor &p)
 {
-    ne::Voicing v; v.voicing = p.value(VOICING); v.distance = p.value(DISTANCE); v.hammer = p.value(HAMMER); v.bell = p.value(BELL);
+    ne::Voicing v; v.voicing = p.value(VOICING); v.distance = p.value(DISTANCE); v.hammer = p.value(HAMMER); v.bell = 0.5f * p.value(BELL);
     v.decay = p.value(DECAY); v.mechanics = p.value(NOISE); v.cleanLow = p.value(CLEARLOW) > 0.5f ? 1.0f : 0.0f; return v;
 }
 static ne::PreParams preamp(const NachteuleProcessor &p)
@@ -42,7 +42,7 @@ static ne::PreParams preamp(const NachteuleProcessor &p)
 void NachteuleProcessor::prepareToPlay(double sr, int block)
 {
     engine.prepare(sr, voicing(*this));
-    now = preamp(*this); pre.prepare(sr); pre.set(now); fx.prepare(sr);
+    now = preamp(*this); pre.prepare(sr); pre.set(now); fx.prepare(sr); setLatencySamples(fx.latency());
     vol = juce::Decibels::decibelsToGain(value(VOL));
     untilControls = 0;
     std::fill(std::begin(down), std::end(down), 0);
@@ -78,7 +78,7 @@ void NachteuleProcessor::render(float *l, float *r, int n)
         if (--untilControls < 0) { controls(); untilControls = 31; }
         pre.run(engine.process(), l[i], r[i]);
         vol += (juce::Decibels::decibelsToGain(value(VOL), -30.0f) - vol) * 0.002f;
-        l[i] *= vol * 0.55f; r[i] *= vol * 0.55f;
+        l[i] *= vol * 0.45f; r[i] *= vol * 0.45f;
         fx.run(l[i], r[i]);
     }
 }
@@ -104,7 +104,7 @@ void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiB
 void NachteuleProcessor::setCurrentProgram(int index)
 {
     if (index < 0 || index >= getNumPrograms()) return;
-    program = index;
+    program = index; setUserName({});
     float v[NPARAM]; for (int p = 0; p < NPARAM; p++) v[p] = DEF[p].def;
     for (auto &s : presets()[(size_t)index].set) v[s.p] = s.v;
     for (int p = 0; p < NPARAM; p++) if (p != VOL) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p]));
@@ -112,7 +112,7 @@ void NachteuleProcessor::setCurrentProgram(int index)
 void NachteuleProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto st = apvts.copyState();
-    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr);
+    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
     midiLearn.save(st, *this);
     if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
 }
@@ -122,7 +122,7 @@ void NachteuleProcessor::setStateInformation(const void *data, int size)
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
             uiScale = (double)t.getProperty("uiScale", 0.0);
-            program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0));
+            program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());
             midiLearn.load(t, *this); apvts.replaceState(t);
         }
 }

@@ -42,10 +42,11 @@ public:
     double wt[NM]={.82,.18,.30+.1*rn()*age,w2[0]+(w2[1]-w2[0])*xs,w3[0]+(w3[1]-w3[0])*xs,w4[0]+(w4[1]-w4[0])*xs};
     static const double DK[]={24,35,45,50,57,62,65,71,76,81,88,100},DR[]={1.5,1.5,1.7,2.3,3.0,3.6,4.0,4.8,6.0,6.8,9,20};
     double d=lerpTab(DK,DR,12,m)*(1+.12*rn()*age), lo=pow(2,(60-m)/24.0);
-    double db[NM]={d,d*1.9,d*1.25,70/lo+d,170/lo+d,320/lo+d}, dd[NM]={116/pow(lo,.8),97/pow(lo,.8),109/pow(lo,.8),435,725,900};
+    const double lb=pow(lo,.3); // the bell is a short flash, in the bass too: its tones lie beside every harmony
+    double db[NM]={d,d*1.9,d*1.25,150/lb+d,330/lb+d,600/lb+d}, dd[NM]={116/pow(lo,.8),97/pow(lo,.8),109/pow(lo,.8),435,725,900};
     double L=.1456*sqrt(43.65/t), mb=7850*NE_PI*.76e-3*.76e-3*L; q.m1=float(1/mb);
     for(int n=0;n<NM;n++){ bool ok=fr[n]<16000; double w=2*NE_PI*fr[n]; q.c[n]=ok?(float)cos(w/fs):0;q.s[n]=ok?(float)sin(w/fs):0;q.iw[n]=(float)(1/w);q.gh[n]=(float)pow(10,-db[n]/20/fs);q.gd[n]=(float)pow(10,-(db[n]+dd[n])/20/fs);
-      double strike=1.0*(1-.45*xs), tip=2.0; q.vs[n]=(float)strike; q.vt[n]=(float)(ok?wt[n]*tip:0); if(n>0&&n<3)q.vs[n]*=.25f; if(n>=3)q.vs[n]*=(float)(.13/(1+pow(2.,(m-66)/6.0))); }
+      double strike=1.0*(1-.45*xs), tip=2.0; q.vs[n]=(float)strike; q.vt[n]=(float)(ok?wt[n]*tip:0); if(n>0&&n<3)q.vs[n]*=.25f; if(n>=3)q.vs[n]*=(float)(.13/(1+pow(2.,(m-66)/6.0))*pow(10,-std::max(0,55-m)*.55/20)); }
     q.off=(float)((.21-.0012*(m-60))*(1+.14*rn()*age)); q.oy=(float)(.18+.08*rn()*age);
     { static const double HK_[]={28,40,48,60,72,84,100},HT[]={.085,.12,.15,.19,.22,.25,.3}; // contact time of a hard stroke as part of a period, graded like the real tips
       double T=lerpTab(HK_,HT,7,m)/t,h=.35*mb,mr=h*mb/(h+mb); q.hm=(float)h; q.K=(float)(1.5*mr/3.0*pow(3.2/T,3)); }

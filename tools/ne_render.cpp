@@ -1,5 +1,6 @@
 /* the panel as a picture, and its tests: nothing overlaps, every control moves its parameter, the state comes back, all presets sound */
 #include "../src/PluginEditor.h"
+#include "../src/UserPresets.h"
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; int bad = 0; auto ok = [&](bool c, const juce::String &n) { std::cout << (c ? "ok   " : "FAIL ") << n << "\n"; if (!c) bad++; };
@@ -9,7 +10,12 @@ int main(int argc, char **argv)
     juce::MidiBuffer chord; for (int n : { 41, 52, 57, 60, 64, 72 }) chord.addEvent(juce::MidiMessage::noteOn(1, n, 0.7f), 0);
     juce::MidiBuffer off; off.addEvent(juce::MidiMessage::allNotesOff(1), 0);
     for (int i = 0; i < p.getNumPrograms(); i++) { p.setCurrentProgram(i); run(0.5, off); const float k = run(1.5, chord); ok(k > 0.05f && k < 0.72f, p.getProgramName(i) + " peak " + juce::String(k, 3)); }
-    p.setCurrentProgram(2); juce::MemoryBlock st; p.getStateInformation(st); p.setCurrentProgram(0); p.setStateInformation(st.getData(), (int)st.getSize()); ok(p.program == 2 && std::abs(p.value(nt::CMIX) - 0.55f) < 0.01f, "the state comes back"); p.setCurrentProgram(0); run(0.4, chord);
+    p.setCurrentProgram(2); juce::MemoryBlock st; p.getStateInformation(st); p.setCurrentProgram(0); p.setStateInformation(st.getData(), (int)st.getSize()); ok(p.program == 2 && std::abs(p.value(nt::CMIX) - 0.5f) < 0.01f, "the state comes back"); p.setCurrentProgram(0); run(0.4, chord);
+    { /* the player's own sounds */
+        const juce::String t = "TEST " + juce::String::toHexString(juce::Random::getSystemRandom().nextInt()); auto *d = p.param(nt::DRIVE); d->setValueNotifyingHost(0.31f); const auto n = userpresets::save(p, t, {}); ok(n == t.toUpperCase(), "own sound saved"); ok(p.userName() == n && userpresets::names().contains(n), "own sound in the list");
+        const auto n2 = userpresets::save(p, t, {}); ok(n2 == n + " 2", "a second one with this name replaces nothing"); d->setValueNotifyingHost(0.9f); p.setCurrentProgram(1); ok(p.userName().isEmpty(), "a built-in sound clears the name");
+        ok(userpresets::load(p, n) && std::abs(d->getValue() - 0.31f) < 0.001f, "own sound comes back"); juce::MemoryBlock b; p.getStateInformation(b); p.setCurrentProgram(0); p.setStateInformation(b.getData(), (int)b.getSize()); ok(p.userName() == n, "its name comes back with the project");
+        ok(userpresets::save(p, " ../ ", {}).isEmpty() || !userpresets::folder().getParentDirectory().getChildFile(".nachteule").exists(), "a bad name stays in the folder"); userpresets::file(n).deleteFile(); userpresets::file(n2).deleteFile(); p.setCurrentProgram(0); run(0.4, chord); }
     std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditor()); auto &ed = dynamic_cast<NachteuleEditor &>(*e); auto &pa = ed.panel;
     ok(pa.controls.size() == nt::NPARAM, "every parameter has a control");
     for (int i = 0; i < nt::NPARAM; i++) { int n = 0; for (auto *c : pa.controls) n += c->param == i; ok(n == 1, juce::String("one control for ") + nt::DEF[i].id); }
@@ -25,6 +31,8 @@ int main(int argc, char **argv)
     play(all, 0.02); double busy = 0; for (int i = 0; i < 30; i++) { juce::AudioBuffer<float> b(2, 800); juce::MidiBuffer m; p.processBlock(b, m); const double t1 = juce::Time::getMillisecondCounterHiRes(); pa.tick(1.0f / 60); busy += juce::Time::getMillisecondCounterHiRes() - t1; } std::cout << "all 73 keys: " << busy / 30 << " ms a frame\n";
     play(off, 0.06); shot("release"); play({}, 3); ok(pa.action.still(), "after the release all is still again"); const auto end = shot("end");
     { int diff = 0; for (int y = 50; y < 470; y += 3) for (int x = 60; x < 1440; x += 3) if (std::abs(rest.getPixelAt(x, y).getBrightness() - end.getPixelAt(x, y).getBrightness()) > 0.02f) diff++; ok(diff == 0, "the picture is back at rest (" + juce::String(diff) + ")"); }
+    pa.askName(); shot("name");
+    pa.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), { 700.0f, 940.0f }, {}, 0, 0, 0, 0, 0, &pa, &pa, {}, { 700.0f, 940.0f }, {}, 1, false));
     for (int w : { 750, 2250 }) { e->setSize(w, w * 960 / 1500); ed.sharp(); play({}, 0.05); shot("w" + juce::String(w)); }
     std::cout << (bad ? "FAILED\n" : "all good\n"); return bad;
 }

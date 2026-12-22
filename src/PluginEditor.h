@@ -50,6 +50,8 @@ public:
     void paint(juce::Graphics &) override;
     void mouseDown(const juce::MouseEvent &) override;
     void step(int dir);
+    void askName();
+    juce::String soundName() const { const auto u = proc.userName(); return u.isNotEmpty() ? u : proc.getProgramName(proc.program); }
     void fit(double scale);                 /* the pictures for this many pixels per unit */
     void show(const Control *c) { shown = c; repaint(1056, 516, 358, 46); }
     void tick(float dt);
@@ -61,7 +63,8 @@ public:
     juce::Typeface::Ptr face;
 private:
     void timerCallback() override;
-    const Control *shown = nullptr; int seen = -1; float eye[2] { 0.5f, 0.5f }, lit[2] { -1, -1 }; double last = 0; float glow = 0;
+    void menu(); void done(bool keep);
+    juce::TextEditor entry; const Control *shown = nullptr; juce::String seen, note; double noteEnd = 0; float eye[2] { 0.5f, 0.5f }, lit[2] { -1, -1 }; double last = 0; float glow = 0;
 };
 }
 class NachteuleEditor : public juce::AudioProcessorEditor, private juce::Timer

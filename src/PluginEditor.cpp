@@ -3,6 +3,7 @@
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
 #include "WindowSize.h"
+#include "UserPresets.h"
 using namespace nt_ui; using namespace nt; using juce::Colour;
 
 /* the layout is that of tools/design/front.py */
@@ -12,7 +13,7 @@ constexpr int YA = 656, YB = 838, FRAMES = 96, KNOB = 112, LEVER = 100;
 constexpr int rowA[14] = { VOL, VOICING, DISTANCE, HAMMER, BELL, DECAY, NOISE, CLEARLOW, COMP, DRIVE, LOW, MID, FREQ, HIGH };
 constexpr int rowB[12] = { VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, DTIME, DFEED, DMIX, RDECAY, RTONE, RMIX };
 int bx(int g, int i) { return juce::roundToInt(62 + 344 * (g + 0.5) + 104 * (i - 1)); }
-const juce::Rectangle<int> WINDOW(50, 44, 1400, 440), DISPLAY(1061, 522, 348, 34), PREV(1061, 522, 40, 34), NEXT(1369, 522, 40, 34);
+const juce::Rectangle<int> WINDOW(50, 44, 1400, 440), DISPLAY(1061, 522, 348, 34), PREV(1061, 522, 40, 34), NEXT(1369, 522, 40, 34), SAVE(1315, 522, 52, 34), NAME(1101, 522, 214, 34);
 constexpr float EYE[2] = { 578, 922 }, EYEY = 539;
 /* a square picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
 void exact(juce::Graphics &g, const juce::Image &im, const juce::Component &c)
@@ -167,6 +168,9 @@ Panel::Panel(NachteuleProcessor &p) : proc(p), action(*this)
     for (int i = 0; i < 12; i++) add(rowB[i], bx(i / 3, i % 3), YB);
     kofi.setBounds(398, 525, 28, 28); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
+    entry.setBounds(NAME.reduced(2, 3)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(21)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
+    entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff1c1108)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, Colour(0xffffc271)); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white); entry.setColour(juce::CaretComponent::caretColourId, AMBER);
+    entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);
     startTimerHz(60);
 }
 void Panel::fit(double s)
@@ -199,12 +203,13 @@ void Panel::paint(juce::Graphics &g)
     if (tag.isValid()) { g.setOpacity(0.86f); g.drawImage(tag, juce::Rectangle<float>(104, 525, 236, 28), juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid); }
     /* the display: amber behind glass */
     const auto r = DISPLAY.toFloat(); g.setGradientFill(juce::ColourGradient(Colour(0xff160d05), r.getCentreX(), r.getCentreY(), Colour(0xff080504), r.getX(), r.getY(), true)); g.fillRoundedRectangle(r, 4);
-    const juce::String t = shown != nullptr ? juce::String(DEF[shown->param].name).toUpperCase() + "   " + shown->text() : proc.getProgramName(proc.program);
+    const juce::String t = shown != nullptr ? juce::String(DEF[shown->param].name).toUpperCase() + "   " + shown->text() : note.isNotEmpty() ? note : soundName();
     g.setFont(juce::Font(juce::FontOptions(face)).withHeight(22).withExtraKerningFactor(0.07f));
-    for (int i = 0; i < 8; i++) { const float a = (float)i * juce::MathConstants<float>::pi / 4; g.setColour(AMBER.withAlpha(0.055f)); g.drawText(t, DISPLAY.toFloat().translated(2.2f * std::cos(a), 2.2f * std::sin(a)), juce::Justification::centred, false); }
-    g.setColour(Colour(0xffffc271)); g.drawText(t, DISPLAY, juce::Justification::centred, false);
+    for (int i = 0; i < 8; i++) { const float a = (float)i * juce::MathConstants<float>::pi / 4; g.setColour(AMBER.withAlpha(0.055f)); g.drawText(t, NAME.toFloat().translated(2.2f * std::cos(a), 2.2f * std::sin(a)), juce::Justification::centred, false); }
+    g.setColour(Colour(0xffffc271)); g.drawText(t, NAME, juce::Justification::centred, false);
     auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(AMBER.withAlpha(0.9f)); g.fillPath(p); };
     arrow(PREV, -1); arrow(NEXT, 1);
+    g.setColour(AMBER.withAlpha(0.8f)); g.setFont(juce::Font(juce::FontOptions(face)).withHeight(14).withExtraKerningFactor(0.06f)); g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false); g.drawRoundedRectangle(SAVE.toFloat().withSizeKeepingCentre(48, 20), 4, 1.0f);
     { juce::Graphics::ScopedSaveState s(g); juce::Path c; c.addRoundedRectangle(r, 4); g.reduceClipRegion(c); g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.10f), r.getX() + 60, r.getY(), juce::Colours::transparentWhite, r.getX() + 90, r.getBottom() + 6, false)); g.fillRect(r); }
     /* the owl's eyes: they follow the vibrato to the left and right */
     for (int i = 0; i < 2; i++) {
@@ -213,22 +218,53 @@ void Panel::paint(juce::Graphics &g)
         ring(29, Colour(0xffff8a1e), 0.42f * a); ring(10.5f, Colour(0xffff9a2a), 0.95f * a); ring(6.5f, Colour(0xffffe2a4), 0.95f * a);
     }
 }
-void Panel::step(int d) { const int n = proc.getNumPrograms(); proc.setCurrentProgram((proc.program + d + n) % n); }
+/* the row: the built-in sounds, then the player's own */
+void Panel::step(int d)
+{
+    done(false); const auto own = userpresets::names(); const int f = proc.getNumPrograms(), n = f + own.size(); const auto u = proc.userName(); const int at = u.isNotEmpty() && own.contains(u) ? f + own.indexOf(u) : proc.program.load(), to = (at + d + n) % n;
+    if (to < f) proc.setCurrentProgram(to); else userpresets::load(proc, own[to - f]);
+}
+void Panel::askName() { entry.setText(proc.userName(), false); entry.setVisible(true); entry.grabKeyboardFocus(); repaint(DISPLAY); }
+void Panel::done(bool keep)
+{
+    if (!entry.isVisible()) return;
+    const auto t = entry.getText(); if (keep && t.trim().isEmpty()) return;
+    entry.setVisible(false); repaint(DISPLAY);
+    if (keep) { note = userpresets::save(proc, t, proc.userName()).isNotEmpty() ? "SAVED" : "NOT SAVED"; noteEnd = juce::Time::getMillisecondCounterHiRes() + 1300; }
+}
+void Panel::menu()
+{
+    enum { ASK = 1, OVER, DEL, OPEN, FACTORY = 100, OWN = 1000 }; const auto u = proc.userName(); const auto own = userpresets::names(); juce::PopupMenu m;
+    for (int i = 0; i < proc.getNumPrograms(); i++) m.addItem(FACTORY + i, proc.getProgramName(i), true, u.isEmpty() && i == proc.program);
+    if (!own.isEmpty()) { m.addSectionHeader("YOUR SOUNDS"); for (int i = 0; i < own.size(); i++) m.addItem(OWN + i, own[i], true, own[i] == u); }
+    m.addSeparator(); if (u.isNotEmpty()) m.addItem(OVER, "Save \"" + u + "\""); m.addItem(ASK, "Save as..."); if (u.isNotEmpty() && own.contains(u)) { juce::PopupMenu d; d.addItem(DEL, "Yes, delete it"); m.addSubMenu("Delete \"" + u + "\"", d); } m.addItem(OPEN, "Open the folder");
+    juce::Component::SafePointer<Panel> me(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(localAreaToGlobal(DISPLAY)), [me, own, u](int r) {
+        if (me == nullptr || r == 0) return;
+        auto &p = me->proc;
+        if (r >= OWN) userpresets::load(p, own[r - OWN]);
+        else if (r >= FACTORY) p.setCurrentProgram(r - FACTORY);
+        else if (r == ASK) me->askName();
+        else if (r == OVER) { me->note = userpresets::save(p, u, u).isNotEmpty() ? "SAVED" : "NOT SAVED"; me->noteEnd = juce::Time::getMillisecondCounterHiRes() + 1300; me->repaint(DISPLAY); }
+        else if (r == DEL) { userpresets::file(u).moveToTrash(); p.setUserName({}); }
+        else if (r == OPEN) { userpresets::folder().createDirectory(); userpresets::folder().startAsProcess(); }
+    });
+}
 void Panel::mouseDown(const juce::MouseEvent &e)
 {
-    if (PREV.contains(e.getPosition())) step(-1);
-    else if (NEXT.contains(e.getPosition())) step(1);
-    else if (DISPLAY.contains(e.getPosition())) {
-        juce::PopupMenu m; for (int i = 0; i < proc.getNumPrograms(); i++) m.addItem(i + 1, proc.getProgramName(i), true, i == proc.program);
-        juce::Component::SafePointer<Panel> me(this);
-        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(localAreaToGlobal(DISPLAY)), [me](int r) { if (me != nullptr && r > 0) me->proc.setCurrentProgram(r - 1); });
-    }
+    const auto at = e.getPosition();
+    if (SAVE.contains(at)) { if (entry.isVisible()) done(true); else askName(); }
+    else if (PREV.contains(at)) step(-1);
+    else if (NEXT.contains(at)) step(1);
+    else if (DISPLAY.contains(at)) menu();
+    else done(false);
 }
 void Panel::tick(float dt)
 {
     action.step(dt);
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
-    if (seen != proc.program) { seen = proc.program; repaint(DISPLAY); }
+    if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
+    if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
     float loud = 0; for (int i = 0; i < ne::NK; i++) loud = juce::jmax(loud, proc.level(i)); loud = juce::jmin(1.0f, std::pow(loud * 1.5f, 0.5f)); glow += (loud - glow) * juce::jmin(1.0f, dt * 9);
     for (int i = 0; i < 2; i++) { eye[i] += (proc.eye(i) - eye[i]) * juce::jmin(1.0f, dt * 30); const float a = juce::jlimit(0.0f, 1.0f, 0.18f + (0.16f + 1.5f * glow) * eye[i]); if (std::abs(a - lit[i]) > 0.012f) { lit[i] = a; repaint(juce::Rectangle<float>(EYE[i] - 30, EYEY - 30, 60, 60).toNearestInt()); } }
 }
