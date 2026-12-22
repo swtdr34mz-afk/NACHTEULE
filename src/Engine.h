@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <vector>
 #include <cstring>
+#include "Simd.h"
 namespace ne {
 constexpr double NE_PI=3.14159265358979323846;
 constexpr int LO=28, HI=100, NK=HI-LO+1, NM=6;         // 73 keys, E1..E7
@@ -24,14 +25,15 @@ struct Voicing{ // what a piano technician can turn
 class Engine{
   struct Key{ float re[NM],im[NM],c[NM],s[NM],gh[NM],gd[NM],vs[NM],vt[NM],iw[NM]; // z = velocity + i*omega*q
     float off,oy,S,g,last,hp,hpk,dmp,cut,m1,K; bool held=false,on=false,contact=false; float hx,hv,hm; double f0; float nz; float sp[12]; float off0,S0,K0,hm0,oT,sT,gT,bT,bell=1,ds,dk=1; double A5,tilt; float place=0,pan=0; };
-  struct Sym{ float re[2],im[2],c[2],s[2],r[2]; };
-  Key k[NK]; Sym sy[NK]; double fs=192000; bool ped=false; float bus=0; float kn[3][2]{},kc[3],ks[3],kr[3]; float dt; Voicing vo;
-  float coil[4]{},coil2[4]{},side=0,hist2[256]{}; bool wide=false; float cb[5]; Rng rn; unsigned tick=0;
-  int OS=4; float symK=1.6e-7f; int quiet=0; std::vector<float> fir; float hist[256]{}; int hp=0;
+  static constexpr int NP=(NK+3)/4*4,MAX=32; // the other tines' answer, all keys side by side, at the host's rate
+  struct Sym{ float re[2][NP]{},im[2][NP]{},c[2][NP]{},s[2][NP]{},r[2][NP]{}; };
+  Key k[NK]; Sym sy; float cl=.9992f; double fs=192000; bool ped=false; float kn[3][2]{},kc[3],ks[3],kr[3]; float dt; Voicing vo;
+  float coil[4]{},coil2[4]{},hist2[256+128]{}; bool wide=false; float cb[5]; Rng rn; unsigned turn=0;
+  int OS=4; float symK=1.6e-7f; int quiet=0; std::vector<float> fir; float hist[256+128]{}; int hp=0;
 public:
   double AH(int m)const{ static const double K[]={24,35,45,50,57,62,65,71,76,81,88,100},A[]={2.0,1.75,1.6,1.4,1.05,.85,.68,.55,.38,.25,.13,.06}; return lerpTab(K,A,12,m); }
   double AS(int m)const{ static const double K[]={24,35,45,50,57,62,65,71,76,81,88,100},A[]={.22,.21,.18,.15,.10,.08,.065,.055,.038,.024,.014,.008}; return lerpTab(K,A,12,m); }
-  void prepare(double hostRate,const Voicing&v=Voicing(),unsigned serial=77){ OS=hostRate>64000?2:4; fs=hostRate*OS; symK=(float)(1.6e-7*176400/fs); quiet=1<<30; dt=float(1/fs); vo=v; rn.s=serial; ped=false; bus=0;
+  void prepare(double hostRate,const Voicing&v=Voicing(),unsigned serial=77){ OS=hostRate>64000?2:4; fs=hostRate*OS; symK=(float)(1.6e-7*176400/fs); quiet=1<<30; dt=float(1/fs); vo=v; rn.s=serial; ped=false; sy=Sym(); cl=(float)std::pow(.9998,176400*1./hostRate);
     for(int i=0;i<NK;i++) build(i);
     const double kf[3]={118,205,390},kt[3]={.028,.017,.008}; for(int i=0;i<3;i++){ kc[i]=cos(2*NE_PI*kf[i]/fs);ks[i]=sin(2*NE_PI*kf[i]/fs);kr[i]=exp(-1/(kt[i]*fs));kn[i][0]=kn[i][1]=0; }
     double w=2*NE_PI*5200/fs,Q=.8,al=sin(w)/2/Q,a0=1+al; cb[0]=(1-cos(w))/2/a0;cb[1]=2*cb[0];cb[2]=cb[0];cb[3]=-2*cos(w)/a0;cb[4]=(1-al)/a0; memset(coil,0,sizeof coil);
@@ -60,7 +62,7 @@ public:
     q=keep; double lg[G],ls[G]; for(int a=0;a<G;a++){lg[a]=log(sw[a]);ls[a]=log(spd[a]);} double top=exp(lerpTab(ls,lg,G,log(3.0))); q.S=(float)(AH(m)/top);
     for(int a=0;a<12;a++){ double r=AS(m)/AH(m),v=a/11.0; q.sp[a]=(float)exp(lerpTab(lg,ls,G,log(top*pow(r,(1-v)/.8)))); }
     q.tilt=m<57?(57-m)*.12:m>74?3.6-(m-74)*.25:m>60?(m-60)*.26:0; q.A5=AS(m)*pow(AH(m)/AS(m),.55); q.off0=q.off; q.S0=q.S; q.K0=q.K; q.ds=1; voice(q); q.off=q.oT;q.S=q.sT;q.g=q.gT;q.bell=q.bT; q.dmp=1; q.hpk=(float)(1-exp(-2*NE_PI*t*1.1/fs)); q.last=field(-q.off,-q.oy);
-    for(int h=0;h<2;h++){ double w=2*NE_PI*t*(h+1)*(1+rn()*.0004); sy[i].c[h]=(float)cos(w/fs);sy[i].s[h]=(float)sin(w/fs);sy[i].r[h]=(float)pow(10,-d*1.2/20/fs);sy[i].re[h]=sy[i].im[h]=0; } }
+    for(int h=0;h<2;h++){ const double fb=fs/OS,w=2*NE_PI*t*(h+1)*(1+rn()*.0004); sy.c[h][i]=(float)cos(w/fb);sy.s[h][i]=(float)sin(w/fb);sy.r[h][i]=(float)pow(10,-d*1.2/20/fb); } }
   // the technician's screws, live: targets per key, the audio thread glides there
   void voice(Key&q){ double sc=pow(1.6,vo.distance),A=q.A5*sc,o=std::clamp(q.off0-.13*vo.voicing,.02,1.),e=0,p0=0; for(int j=0;j<=256;j++){ double x=A*sin(2*NE_PI*j/256)-o,u=1+x*x+q.oy*q.oy,p=1/(u*sqrt(u)); if(j){double y=(p-p0)*256*q.f0; e+=y*y;} p0=p; }
     q.oT=(float)o;q.sT=(float)(q.S0*sc);q.gT=(float)(pow(10,q.tilt/20)*.035*fs/sqrt(e/256));q.bT=vo.bell;q.K=(float)(q.K0*pow(8,vo.hammer)); q.ds=vo.decay; }
@@ -82,18 +84,36 @@ public:
   float lv[NK]{};
   void allOff(){ ped=false; for(auto&q:k)q.held=false; }
   void panic(){ prepare(fs/OS,vo); }
-  bool busy=false;
-  float tick1(){ float out=0,sd=0; tick++; busy=false;
-    for(int i=0;i<NK;i++){ Key&q=k[i]; bool open=q.held||ped;
-      if(q.on){ busy=true; q.dmp+=((open?0.f:1.f)-q.dmp)*(dt/.006f); float x,y; const float gl=dt*25; q.off+=(q.oT-q.off)*gl;q.S+=(q.sT-q.S)*gl;q.g+=(q.gT-q.g)*gl;q.bell+=(q.bT-q.bell)*gl;q.dk=1/q.ds; step(q,x,y,open); float p=field(x*q.S-q.off,y*q.S-q.oy),d=(p-q.last)*q.g; q.last=p; q.hp+=(d-q.hp)*q.hpk; { const float o=d-q.cut*q.hp; q.pan+=(q.place*vo.spread-q.pan)*gl; out+=o; sd+=o*q.pan; }
-        if(((tick+i)&2047)==0&&!q.contact){ float e=0; for(int n=0;n<NM;n++)if((std::fabs(q.re[n])+std::fabs(q.im[n]))*q.iw[n]*q.S<1e-9f)q.re[n]=q.im[n]=0; for(int n=0;n<NM;n++)e=std::max(e,(std::fabs(q.re[n])+std::fabs(q.im[n]))*q.iw[n]*2*q.S); lv[i]=e; if(e<2e-6f){ q.on=false; lv[i]=0; for(int n=0;n<NM;n++)q.re[n]=q.im[n]=0; } } }
-      else q.dmp=open?0.f:1.f; }
-    float sum=out; if(vo.sympathy>0) for(int i=0;i<NK;i++){ Key&q=k[i]; Sym&w=sy[i]; bool open=q.held||ped; float am=std::fabs(w.re[0])+std::fabs(w.im[0]); if(am<1e-6f&&!open){ w.re[0]=w.im[0]=w.re[1]=w.im[1]=0; continue; } if(am>2e-6f)busy=true; for(int h=0;h<2;h++){ float r=open?w.r[h]:.9998f,a=w.re[h]+(q.held?0:bus*(h?.35f:1.f)*symK*vo.sympathy); float n=(a*w.c[h]-w.im[h]*w.s[h])*r; w.im[h]=(a*w.s[h]+w.im[h]*w.c[h])*r; w.re[h]=n; out+=n; sd+=n*q.pan; } }
-    bus=sum; for(int i=0;i<3;i++){ float a=kn[i][0]*kc[i]-kn[i][1]*ks[i],b=kn[i][0]*ks[i]+kn[i][1]*kc[i]; kn[i][0]=a*kr[i];kn[i][1]=b*kr[i]; out+=kn[i][0]; }
-    float z=cb[0]*out+cb[1]*coil[0]+cb[2]*coil[1]-cb[3]*coil[2]-cb[4]*coil[3]; coil[1]=coil[0];coil[0]=out;coil[3]=coil[2];coil[2]=z;
-    side=0; if(wide){ side=cb[0]*sd+cb[1]*coil2[0]+cb[2]*coil2[1]-cb[3]*coil2[2]-cb[4]*coil2[3]; coil2[1]=coil2[0];coil2[0]=sd;coil2[3]=coil2[2];coil2[2]=side; } return z; }
   float process(){ float m,s; process(m,s); return m; }
-  // m: all tines; s: the difference, left = m-s, right = m+s
-  void process(float&m,float&s){ m=s=0; if(todo>0) voice(k[--todo]); if(silent())return; if(vo.spread>0)wide=true; quiet=busy?0:quiet+1; for(int j=0;j<OS;j++){ hist[hp]=tick1(); hist2[hp]=side; hp=(hp+1)&255; } int n=(int)fir.size(); for(int i=0;i<n;i++)m+=fir[i]*hist[(hp-1-i)&255]; if(wide)for(int i=0;i<n;i++)s+=fir[i]*hist2[(hp-1-i)&255]; }
+  void process(float&m,float&s){ render(&m,&s,1); }
+  // m: all tines; s: the difference, left = m-s, right = m+s. Notes and pedal come between two calls.
+  void render(float*m,float*s,int n){ while(n>MAX){ part(m,s,MAX); m+=MAX; s+=MAX; n-=MAX; } if(n>0)part(m,s,n); }
+private:
+  bool settle(int i){ Key&q=k[i]; float e=0; for(int n=0;n<NM;n++)if((std::fabs(q.re[n])+std::fabs(q.im[n]))*q.iw[n]*q.S<1e-9f)q.re[n]=q.im[n]=0; for(int n=0;n<NM;n++)e=std::max(e,(std::fabs(q.re[n])+std::fabs(q.im[n]))*q.iw[n]*2*q.S); lv[i]=e; if(e<2e-6f){ q.on=false; lv[i]=0; for(int n=0;n<NM;n++)q.re[n]=q.im[n]=0; } return q.on; }
+  // a key under its hammer: alone, one tick after the other
+  void single(Key&q,float*o,float*d,int N){ const bool open=q.held||ped; const float gl=dt*25; for(int j=0;j<N;j++){ q.dmp+=((open?0.f:1.f)-q.dmp)*(dt/.006f); float x,y; q.off+=(q.oT-q.off)*gl;q.S+=(q.sT-q.S)*gl;q.g+=(q.gT-q.g)*gl;q.bell+=(q.bT-q.bell)*gl;q.pan+=(q.place*vo.spread-q.pan)*gl;q.dk=1/q.ds; step(q,x,y,open); const float p=field(x*q.S-q.off,y*q.S-q.oy),e=(p-q.last)*q.g; q.last=p; q.hp+=(e-q.hp)*q.hpk; const float v=e-q.cut*q.hp; o[j]+=v; d[j]+=v*q.pan; } }
+  // up to four freely ringing keys side by side
+  void four(Key**q,int cnt,float*o,float*d,int N){ Key*a[4]; for(int i=0;i<4;i++)a[i]=i<cnt?q[i]:q[0]; float t[4]; auto in=[&](auto get){ for(int i=0;i<4;i++)t[i]=get(*a[i],i<cnt); return F4::load(t); };
+    F4 re[NM],im[NM],c[NM],si[NM],gh[NM],gd[NM],w[NM]; for(int n=0;n<NM;n++){ re[n]=in([n](Key&x,bool){ return x.re[n]; }); im[n]=in([n](Key&x,bool){ return x.im[n]; }); c[n]=in([n](Key&x,bool){ return x.c[n]; }); si[n]=in([n](Key&x,bool){ return x.s[n]; }); gh[n]=in([n](Key&x,bool){ return 1-(1-x.gh[n])/x.ds; }); gd[n]=in([n](Key&x,bool){ return x.gd[n]; })-gh[n]; w[n]=in([n](Key&x,bool){ return x.vt[n]*x.iw[n]; }); }
+    const float gl=(float)((1-std::exp(-25.*dt*N))/N); // the screws glide in a straight line through this block
+    F4 off=in([](Key&x,bool){ return x.off; }),S=in([](Key&x,bool){ return x.S; }),g=in([](Key&x,bool u){ return u?x.g:0; }),be=in([](Key&x,bool){ return x.bell; }),pn=in([](Key&x,bool){ return x.pan; }),oy=in([](Key&x,bool){ return x.oy; }),la=in([](Key&x,bool){ return x.last; }),hp_=in([](Key&x,bool u){ return u?x.hp:0; }),hk=in([](Key&x,bool){ return x.hpk; }),cu=in([](Key&x,bool){ return x.cut; }),dm=in([](Key&x,bool){ return x.dmp; });
+    const F4 doff=in([&](Key&x,bool){ return (x.oT-x.off)*gl; }),dS=in([&](Key&x,bool){ return (x.sT-x.S)*gl; }),dg=in([&](Key&x,bool u){ return u?(x.gT-x.g)*gl:0; }),db=in([&](Key&x,bool){ return (x.bT-x.bell)*gl; }),dp=in([&](Key&x,bool){ return (x.place*vo.spread-x.pan)*gl; }),to=in([&](Key&x,bool){ return x.held||ped?0.f:1.f; }),dk=F4(dt/.006f),one=F4(1.f);
+    for(int j=0;j<N;j++){ dm=dm+(to-dm)*dk; off=off+doff;S=S+dS;g=g+dg;be=be+db;pn=pn+dp; F4 m[NM]; for(int n=0;n<NM;n++){ const F4 r=gh[n]+gd[n]*dm,x=re[n],y=im[n]; re[n]=(x*c[n]-y*si[n])*r; im[n]=(x*si[n]+y*c[n])*r; m[n]=w[n]*im[n]; }
+      const F4 x=(m[0]+m[1]+(m[3]+m[4]+m[5])*be)*S-off,y=m[2]*S-oy,u=one+x*x+y*y,p=one/(u*root(u)),e=(p-la)*g; la=p; hp_=hp_+(e-hp_)*hk; const F4 v=e-cu*hp_; o[j]+=sum(v); d[j]+=sum(v*pn); }
+    auto out=[&](F4 f,auto put){ f.store(t); for(int i=0;i<cnt;i++)put(*a[i],t[i]); };
+    for(int n=0;n<NM;n++){ out(re[n],[n](Key&x,float f){ x.re[n]=f; }); out(im[n],[n](Key&x,float f){ x.im[n]=f; }); } out(off,[](Key&x,float f){ x.off=f; });out(S,[](Key&x,float f){ x.S=f; });out(g,[](Key&x,float f){ x.g=f; });out(be,[](Key&x,float f){ x.bell=f; });out(pn,[](Key&x,float f){ x.pan=f; });out(la,[](Key&x,float f){ x.last=f; });out(hp_,[](Key&x,float f){ x.hp=f; });out(dm,[](Key&x,float f){ x.dmp=f; }); }
+  void part(float*m,float*s,int n){ for(int i=0;i<n&&todo>0;i++)voice(k[--todo]); if(silent()){ std::fill(m,m+n,0.f); std::fill(s,s+n,0.f); return; } if(vo.spread>0)wide=true;
+    const int N=n*OS; float o[MAX*4]{},d[MAX*4]{}; bool busy=false; Key*ring[4]; int r=0; turn++;
+    for(int i=0;i<NK;i++){ Key&q=k[i]; if(!q.on){ q.dmp=q.held||ped?0.f:1.f; continue; } busy=true; if(q.contact)single(q,o,d,N); else { if((turn+(unsigned)i)%(n<8?64u:8u)==0&&!settle(i))continue; ring[r++]=&q; if(r==4){ four(ring,4,o,d,N); r=0; } } } if(r)four(ring,r,o,d,N);
+    float so[MAX]{},sd[MAX]{}; if(vo.sympathy>0){ float go[2][NP],ex[NP]{},pn[NP]{}; for(int i=0;i<NK;i++){ const bool open=k[i].held||ped; go[0][i]=open?sy.r[0][i]:cl; go[1][i]=open?sy.r[1][i]:cl; ex[i]=k[i].held?0:symK*vo.sympathy; pn[i]=k[i].pan; } for(int i=NK;i<NP;i++)go[0][i]=go[1][i]=0;
+      float e[MAX]; for(int j=0;j<n;j++){ e[j]=0; for(int a=0;a<OS;a++)e[j]+=o[j*OS+a]; } float top=0;
+      for(int h=0;h<2;h++)for(int i=0;i<NP;i+=4){ F4 a=F4::load(sy.re[h]+i),b=F4::load(sy.im[h]+i); const F4 c=F4::load(sy.c[h]+i),t=F4::load(sy.s[h]+i),g=F4::load(go[h]+i),x=F4::load(ex+i)*F4(h?.35f:1.f),p=F4::load(pn+i); for(int j=0;j<n;j++){ a=a+x*F4(e[j]); const F4 u=(a*c-b*t)*g; b=(a*t+b*c)*g; a=u; so[j]+=sum(u); sd[j]+=sum(u*p); } a.store(sy.re[h]+i); b.store(sy.im[h]+i); const float l=sum(a*a+b*b); top=std::max(top,l); if(l<1e-16f)for(int q=0;q<4;q++)sy.re[h][i+q]=sy.im[h][i+q]=0; }
+      if(top>4e-12f)busy=true; }
+    const int L=(int)fir.size(); for(int j=0;j<n;j++){ for(int a=0;a<OS;a++){ const int t=j*OS+a; float x=o[t]+so[j],y=d[t]+sd[j]; for(int i=0;i<3;i++){ const float u=kn[i][0]*kc[i]-kn[i][1]*ks[i],v=kn[i][0]*ks[i]+kn[i][1]*kc[i]; kn[i][0]=u*kr[i];kn[i][1]=v*kr[i]; x+=kn[i][0]; }
+        const float z=cb[0]*x+cb[1]*coil[0]+cb[2]*coil[1]-cb[3]*coil[2]-cb[4]*coil[3]; coil[1]=coil[0];coil[0]=x;coil[3]=coil[2];coil[2]=z; float z2=0; if(wide){ z2=cb[0]*y+cb[1]*coil2[0]+cb[2]*coil2[1]-cb[3]*coil2[2]-cb[4]*coil2[3]; coil2[1]=coil2[0];coil2[0]=y;coil2[3]=coil2[2];coil2[2]=z2; }
+        hist[hp]=z; hist2[hp]=z2; if(hp<128){ hist[hp+256]=z; hist2[hp+256]=z2; } hp=(hp+1)&255; }
+      const int at=(hp-L)&255; F4 a(0.f),b(0.f); for(int i=0;i<L;i+=4){ const F4 f=F4::load(&fir[(size_t)i]); a=a+f*F4::load(hist+at+i); if(wide)b=b+f*F4::load(hist2+at+i); } m[j]=sum(a); s[j]=sum(b); }
+    for(int i=0;i<3;i++)if(std::fabs(kn[i][0])+std::fabs(kn[i][1])<1e-12f)kn[i][0]=kn[i][1]=0;
+    quiet=busy?0:quiet+n; }
 };
 }

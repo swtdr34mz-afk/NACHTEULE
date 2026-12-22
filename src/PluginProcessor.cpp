@@ -73,12 +73,12 @@ void NachteuleProcessor::handle(const juce::MidiMessage &m)
 }
 void NachteuleProcessor::render(float *l, float *r, int n)
 {
-    for (int i = 0; i < n; i++) {
-        if (--untilControls < 0) { controls(); untilControls = 31; }
-        float mid, side; engine.process(mid, side); pre.run(mid, side, l[i], r[i]);
-        vol += (juce::Decibels::decibelsToGain(value(VOL), -30.0f) - vol) * 0.002f;
-        l[i] *= vol * 0.45f; r[i] *= vol * 0.45f;
-        fx.run(l[i], r[i]);
+    float mid[32], side[32];
+    while (n > 0) {
+        if (untilControls <= 0) { controls(); untilControls = 32; }
+        const int part = juce::jmin(n, untilControls); engine.render(mid, side, part); const float level = juce::Decibels::decibelsToGain(value(VOL), -30.0f);
+        for (int i = 0; i < part; i++) { pre.run(mid[i], side[i], l[i], r[i]); vol += (level - vol) * 0.002f; l[i] *= vol * 0.45f; r[i] *= vol * 0.45f; fx.run(l[i], r[i]); }
+        l += part; r += part; n -= part; untilControls -= part;
     }
 }
 void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)

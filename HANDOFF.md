@@ -20,3 +20,4 @@ SIGNATURE-Presets überarbeiten; später evtl. Bläser (BREATH). Vor dem ersten 
 - Feedback 22 Dec, 23:30: panel liked. INIT is now the user's own setting (BELL 0, DRIVE 0.76, MID +11, HIGH +7); BELL must stay low in every preset. Fixed: chorus clicked whenever its wave wrapped, guard bit into single waves on big chords (now 1.5 ms lookahead, reported as latency), bell modes rang > 1 s in the bass and rubbed against the 7th harmonic.
 - User presets: src/UserPresets.h (SAVE in the display, menu: save as, delete, open the folder); VOLUME is not stored.
 - SPREAD (every tine its own place, levels only, mono unchanged); CLEAR LOW is now the lamp right of the name (CL); NIGHT SHIFT is the user's second own sound, in place of LOW LIGHT. Sound: 'wunderschoen'.
+- The engine runs in blocks, four keys at once (src/Simd.h): pedal and thirty notes about 5 % of a core instead of 32 % (the pedal used to crackle on the listening version 3).

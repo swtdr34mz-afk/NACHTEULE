@@ -1,3 +1,4 @@
+#include <chrono>
 /* the sound's rules, without JUCE: tuning, even touch, no distortion of chords, no clicks, silence, broken numbers */
 #include "../src/Engine.h"
 #include "../src/Preamp.h"
@@ -18,6 +19,9 @@ int main(){ const double sr=48000; auto E=std::make_unique<ne::Engine>(); E->pre
    ok(d<e*1e-6,"spread 1: in mono nothing changes, dB",10*log10(d/e+1e-20)); ok(c/sqrt(a*b)<.93,"spread 1: the chord is wide, correlation",c/sqrt(a*b));
    double off=0; for(auto q:{std::vector<int>{48,52,55,60},{53,57,60,64},{55,59,62,65,69},{50,57,60,65},{60,64,67,71}}){ std::vector<float> x; run(1,q,a,b,c,x); off=std::max(off,fabs(10*log10(a/b))); } ok(off<3.5,"spread 1: chords stay balanced, dB",off);
    std::vector<float> x; run(1,{31,38},a,b,c,x); ok(c/sqrt(a*b)>.99,"spread 1: the bass stays in the middle",c/sqrt(a*b)); }
+ { // the pedal down and thirty notes ringing must stay cheap, whatever the block size, and sound the same in every block size
+   auto big=[&](int B,std::vector<float>&o){ auto e=std::make_unique<ne::Engine>(); ne::Voicing v; v.spread=.4f; v.decay=2; e->prepare(sr,v); e->pedal(true); for(int n=36;n<96;n+=2){ e->noteOn(n,.7f); e->noteOff(n); } std::vector<float> m(B),s(B); auto t=std::chrono::steady_clock::now(); for(int i=0;i<3*(int)sr;i+=B){ e->render(m.data(),s.data(),B); o.insert(o.end(),m.begin(),m.end()); } return std::chrono::duration<double>(std::chrono::steady_clock::now()-t).count()/3*100; };
+   std::vector<float> a,b; const double c=big(32,a); big(96,b); ok(c<25,"pedal, thirty notes: load of one core, %",c); double d=0,e=0; for(size_t i=0;i<std::min(a.size(),b.size());i++){ d+=pow(a[i]-b[i],2); e+=a[i]*a[i]; } ok(d<e*1e-5,"the block size changes nothing, dB",10*log10(d/e+1e-20)); }
  for(int what=0;what<2;what++){ ne::Fx F; F.prepare(sr); ne::FxParams f; f.choMix=what?0:1; f.choRate=.5f; f.choDepth=1; F.set(f); double a=0,b=0,c=0,j=0; for(int i=0;i<sr*12;i++){ float l=(float)(sin(i*.012)*(what?.9:.3)),r=l; F.run(l,r); double d=l-3*a+3*b-c; if(i>sr*.1)j=std::max(j,fabs(d)); c=b;b=a;a=l; }
    ok(j<2e-5,what?"guard: a loud wave stays smooth":"chorus: no click when its wave comes round",j*1e6); }
  for(float T:{1.f,4.f}){ ne::Reverb R; R.prepare(sr); for(int i=0;i<400;i++)R.set(T,.8f); double e1=0,e2=0,ll=0,rr=0,lr=0; const int a=(int)(.25*T*sr),b=(int)(.75*T*sr),w=(int)(.12*sr); unsigned r=1; for(int i=0;i<b+w;i++){ r=r*1664525u+1013904223u; float x[2]={i<4800?(int)r*2e-10f:0,0},y[2]; x[1]=x[0]; R.run(x,y); double e=y[0]*y[0]+y[1]*y[1]; if(i>=a&&i<a+w)e1+=e; if(i>=b)e2+=e; if(i>=a){ ll+=y[0]*y[0]; rr+=y[1]*y[1]; lr+=y[0]*y[1]; } }
