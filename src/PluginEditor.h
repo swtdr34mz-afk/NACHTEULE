@@ -40,7 +40,7 @@ private:
     enum { STATES = 10 };
     struct Key { int seen = 0; float t = 9, gone = 9, swing = 0; bool open = false; int a = 0, b = 0; float mix = 0, light = 0; int da = 0, db = 0; float dmix = 0, dlight = 0; /* d..: as drawn */ };
     void draw(int from, int to);
-    Panel &panel; Key key[ne::NK]; pics::Rgb state[STATES]; juce::Image out; bool first = true;
+    Panel &panel; Key key[ne::SHOWN]; pics::Rgb state[STATES]; juce::Image out; bool first = true;
 };
 class Panel : public juce::Component, private juce::Timer
 {

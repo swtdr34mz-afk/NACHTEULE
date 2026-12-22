@@ -113,8 +113,8 @@ void Action::fit(int w, int h)
 bool Action::still() const { for (auto &k : key) if (k.a != 0 || k.b != 0 || k.light > 0.002f) return false; return true; }
 void Action::step(float dt)
 {
-    int from = ne::NK, to = -1;
-    for (int i = 0; i < ne::NK; i++) {
+    int from = ne::SHOWN, to = -1;
+    for (int i = 0; i < ne::SHOWN; i++) {
         Key &k = key[i]; const int hits = panel.proc.strikes(i); const float level = juce::jlimit(0.0f, 1.0f, std::pow(panel.proc.level(i) * 1.4f, 0.55f));
         k.t += dt; k.gone += dt;
         if (first) k.seen = hits;
@@ -145,7 +145,7 @@ void Action::draw(int from, int to)
     for (int x = xa; x < xb; x++) {
         const float u = ((float)x + 0.5f - x0) / P - 0.5f; const int k0 = (int)std::floor(u); float m = juce::jlimit(0.0f, 1.0f, (u - (float)k0 - 0.5f) / 0.16f + 0.5f);
         Col &c = col[(size_t)(x - xa)]; c.n = 0; float f[4], gain = 0; const float mid = juce::jlimit(0.0f, 1.0f, (0.40f - std::abs(u - std::round(u))) / 0.08f);      /* light only on the bar, the tine and the hammer, not on the wood behind them */
-        for (int j = 0; j < 2; j++) { const float part = j ? m : 1 - m; if (part <= 0) continue; const int i = k0 + j; const bool on = i >= 0 && i < ne::NK; const Key &k = key[on ? i : 0]; const int a = on ? k.da : 0, b = on ? k.db : 0; const float mix = on ? k.dmix : 0;
+        for (int j = 0; j < 2; j++) { const float part = j ? m : 1 - m; if (part <= 0) continue; const int i = k0 + j; const bool on = i >= 0 && i < ne::SHOWN; const Key &k = key[on ? i : 0]; const int a = on ? k.da : 0, b = on ? k.db : 0; const float mix = on ? k.dmix : 0;
             gain += part * (on ? k.dlight : 0);
             for (int q = 0; q < (mix > 0 ? 2 : 1); q++) { const uint8_t *s = &state[q ? b : a].p[(size_t)(x * 3)]; const float v = part * (q ? mix : 1 - mix); int e = 0; while (e < c.n && c.s[e] != s) e++; if (e == c.n) { c.s[c.n] = s; f[c.n++] = 0; } f[e] += v; } }
         for (int j = 0; j < c.n; j++) c.f[j] = juce::roundToInt(4096 * f[j]);
@@ -267,7 +267,7 @@ void Panel::tick(float dt)
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
-    float loud = 0; for (int i = 0; i < ne::NK; i++) loud = juce::jmax(loud, proc.level(i)); loud = juce::jmin(1.0f, std::pow(loud * 1.5f, 0.5f)); glow += (loud - glow) * juce::jmin(1.0f, dt * 9);
+    float loud = 0; for (int i = 0; i < ne::SHOWN; i++) loud = juce::jmax(loud, proc.level(i)); loud = juce::jmin(1.0f, std::pow(loud * 1.5f, 0.5f)); glow += (loud - glow) * juce::jmin(1.0f, dt * 9);
     for (int i = 0; i < 1; i++) { eye[i] += (proc.eye(i) - eye[i]) * juce::jmin(1.0f, dt * 30); const float a = juce::jlimit(0.0f, 1.0f, 0.18f + (0.16f + 1.5f * glow) * eye[i]); if (std::abs(a - lit[i]) > 0.012f) { lit[i] = a; repaint(juce::Rectangle<float>(EYE[i] - 30, EYEY - 30, 60, 60).toNearestInt()); } }
 }
 void Panel::timerCallback()

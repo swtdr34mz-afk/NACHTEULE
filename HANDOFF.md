@@ -22,3 +22,4 @@ SIGNATURE-Presets überarbeiten; später evtl. Bläser (BREATH). Vor dem ersten 
 - SPREAD (every tine its own place, levels only, mono unchanged); CLEAR LOW is now the lamp right of the name (CL); NIGHT SHIFT is the user's second own sound, in place of LOW LIGHT. Sound: 'wunderschoen'.
 - The engine runs in blocks, four keys at once (src/Simd.h): pedal and thirty notes about 5 % of a core instead of 32 % (the pedal used to crackle on the listening version 3).
 - Half pedal is in (CC 64, full range). No pitch bend and no MPE: decided 23 Dec, a Rhodes has neither. The user builds the new VELVET and NEON FOG himself; take his preset files (%APPDATA%/NACHTEULE/Presets). Next: those presets, welcome card, ?-button and manual, icon, homepage card, Mac/Linux.
+- 88 keys (21..108; the panel shows 73, the outer ones move its ends). CLEAR LOW glides on a sounding key (it crackled in low octaves). NIGHT SHIFT: second set of values from the user; VELVET and NEON FOG are approved.

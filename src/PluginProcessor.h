@@ -35,7 +35,7 @@ inline const std::vector<Preset> &presets()
         { "INIT", {} },
         { "VELVET", { { SPREAD, 0.45f }, { VOICING, -0.1f }, { DISTANCE, 0.2f }, { HAMMER, -0.4f }, { DECAY, 1.2f }, { NOISE, 1 }, { COMP, 0.25f }, { DRIVE, 0.1f }, { LOW, 4 }, { MID, 4 }, { FREQ, 600 }, { HIGH, -3 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f }, { RMIX, 0.14f }, { RDECAY, 1.8f } } },
         { "NEON FOG", { { SPREAD, 0.8f }, { VOICING, 0.3f }, { DISTANCE, 0.2f }, { HAMMER, -0.5f }, { DECAY, 1.8f }, { NOISE, 0.8f }, { BELL, 0.25f }, { DRIVE, 0.08f }, { LOW, 1 }, { MID, 3 }, { FREQ, 900 }, { HIGH, -3 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.5f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { RMIX, 0.5f }, { RDECAY, 6 }, { RTONE, 0.4f }, { DMIX, 0.28f }, { DTIME, 0.52f }, { DFEED, 0.5f } } },
-        { "NIGHT SHIFT", { { SPREAD, 0.5f }, { DRIVE, 0.61f }, { HIGH, 3.1f }, { CMIX, 0.4f }, { RDECAY, 6.4f }, { RMIX, 0.68f } } } };
+        { "NIGHT SHIFT", { { SPREAD, 0.81f }, { DRIVE, 0.49f }, { FREQ, 800 }, { HIGH, 0 }, { CMIX, 0.37f }, { RDECAY, 6.4f }, { RMIX, 0.45f } } } };
     return p;
 }
 }
@@ -86,8 +86,8 @@ private:
     ne::PreParams now; float vol = 1;
     juce::RangedAudioParameter *params[nt::NPARAM] {};
     std::atomic<float> *raw[nt::NPARAM] {};
-    std::atomic<float> shown[ne::NK] {}, lamp[2] {};
-    std::atomic<int> struck[ne::NK] {}; std::atomic<bool> lifted[ne::NK] {};
+    std::atomic<float> shown[ne::SHOWN] {}, lamp[2] {};
+    std::atomic<int> struck[ne::SHOWN] {}; std::atomic<bool> lifted[ne::SHOWN] {};
     juce::CriticalSection nameLock; juce::String user;
     int down[128] {}, untilControls = 0;
     std::vector<float> L, R;
