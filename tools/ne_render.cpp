@@ -20,7 +20,7 @@ int main(int argc, char **argv)
     ok(pa.controls.size() == nt::NPARAM, "every parameter has a control");
     for (int i = 0; i < nt::NPARAM; i++) { int n = 0; for (auto *c : pa.controls) n += c->param == i; ok(n == 1, juce::String("one control for ") + nt::DEF[i].id); }
     /* the edges: a point just inside each knob hits this knob and no neighbour */
-    for (auto *a : pa.controls) { const float r = a->toggle ? 30.0f : 40.0f; const float c = (float)a->getWidth() * 0.5f - (a->toggle ? 4.0f : 6.0f); for (int k = 0; k < 8; k++) { const float w = (float)k * 0.7854f; const auto at = a->getPosition().toFloat() + juce::Point<float>(c + r * std::cos(w), c + r * std::sin(w)); if (pa.getComponentAt(at) != a) ok(false, juce::String("edge ") + nt::DEF[a->param].id); } }
+    for (auto *a : pa.controls) { if (a->lamp) { for (auto q : { juce::Point<int>(2, 2), { 81, 2 }, { 2, 49 }, { 81, 49 } }) ok(pa.getComponentAt(a->getPosition() + q) == a, "edge of the lamp"); continue; } const float r = 40.0f; const float c = (float)a->getWidth() * 0.5f - 6.0f; for (int k = 0; k < 8; k++) { const float w = (float)k * 0.7854f; const auto at = a->getPosition().toFloat() + juce::Point<float>(c + r * std::cos(w), c + r * std::sin(w)); if (pa.getComponentAt(at) != a) ok(false, juce::String("edge ") + nt::DEF[a->param].id); } }
     const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "shots"); dir.createDirectory();
     auto shot = [&](const juce::String &name) { juce::Image im = e->createComponentSnapshot(e->getLocalBounds(), true, 1.0f); juce::File f(dir.getChildFile(name + ".png")); f.deleteFile(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(im, o); return im; };
     auto play = [&](juce::MidiBuffer m, double s) { juce::AudioBuffer<float> b(2, 800); for (int i = 0; i < s * 60; i++) { p.processBlock(b, m); m.clear(); pa.tick(1.0f / 60); } };
@@ -31,7 +31,7 @@ int main(int argc, char **argv)
     play(all, 0.02); double busy = 0; for (int i = 0; i < 30; i++) { juce::AudioBuffer<float> b(2, 800); juce::MidiBuffer m; p.processBlock(b, m); const double t1 = juce::Time::getMillisecondCounterHiRes(); pa.tick(1.0f / 60); busy += juce::Time::getMillisecondCounterHiRes() - t1; } std::cout << "all 73 keys: " << busy / 30 << " ms a frame\n";
     play(off, 0.06); shot("release"); play({}, 3); ok(pa.action.still(), "after the release all is still again"); const auto end = shot("end");
     { int diff = 0; for (int y = 50; y < 470; y += 3) for (int x = 60; x < 1440; x += 3) if (std::abs(rest.getPixelAt(x, y).getBrightness() - end.getPixelAt(x, y).getBrightness()) > 0.02f) diff++; ok(diff == 0, "the picture is back at rest (" + juce::String(diff) + ")"); }
-    pa.askName(); shot("name");
+    p.param(nt::CLEARLOW)->setValueNotifyingHost(0.0f); play({}, 0.05); pa.askName(); shot("name");
     pa.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), { 700.0f, 940.0f }, {}, 0, 0, 0, 0, 0, &pa, &pa, {}, { 700.0f, 940.0f }, {}, 1, false));
     for (int w : { 750, 2250 }) { e->setSize(w, w * 960 / 1500); ed.sharp(); play({}, 0.05); shot("w" + juce::String(w)); }
     std::cout << (bad ? "FAILED\n" : "all good\n"); return bad;

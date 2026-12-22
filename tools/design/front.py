@@ -44,7 +44,7 @@ def knob(x,y,v=0,par=None):
     e.rotation_euler[2]=math.radians(135-270*v); return e
 # ---- the layout (panel units), shared with the plugin (src/Layout.h)
 YA,YB=656,838; PX=1400/14
-A=[('VOLUME',0),('VOICING',1),('DISTANCE',2),('HAMMER',3),('BELL',4),('DECAY',5),('NOISE',6),('CLEAR LOW',7),('COMP',8),('DRIVE',9),('LOW',10),('MID',11),('FREQ',12),('HIGH',13)]
+A=[('VOLUME',0),('SPREAD',1),('VOICING',2),('DISTANCE',3),('HAMMER',4),('BELL',5),('DECAY',6),('NOISE',7),('COMP',8),('DRIVE',9),('LOW',10),('MID',11),('FREQ',12),('HIGH',13)]
 AX=lambda i:100+100*i
 B=[('RATE','DEPTH','WAVE'),('RATE','DEPTH','MIX'),('TIME','FEEDBACK','MIX'),('DECAY','TONE','MIX')]; BT=['VIBRATO','CHORUS','DELAY','REVERB']
 BX=lambda g,i:round(62+344*(g+.5)+104*(i-1))
@@ -72,12 +72,11 @@ def panel():
     def line(xa,xb,y): a=U(xa,y); b=U(xb,y); box((a[0]+b[0])/2,a[1],.002,b[0]-a[0],.012,.004,dim,0)
     def head(tx,xa,xb,y):
         w=len(tx)*5.3+12; m=(xa+xb)/2; text(tx,m,y,.004,.170,'Barlow-SemiBold',silver,sp=1.35); line(xa,m-w-6,y); line(m+w+6,xb,y)
-    text('OUT',100,596,.004,.170,'Barlow-SemiBold',silver,sp=1.35); head('TINES',162,838,596); head('PREAMP',862,1038,596); head('EQUALIZER',1062,1438,596)
+    head('OUT',62,238,596); head('TINES',262,838,596); head('PREAMP',862,1038,596); head('EQUALIZER',1062,1438,596)
     for n,i in A:
         if i==13: pass
-        if i!=7: ticks(AX(i),YA)
+        ticks(AX(i),YA)
         text(n,AX(i),YA+62,.004,.170,'Barlow-Bold',silver,sp=1.04)
-    text('ON',TOG[0]+34,YA-24,.004,.115,'Barlow-SemiBold',silver); text('OFF',TOG[0]+36,YA+24,.004,.115,'Barlow-SemiBold',dim)
     for g in range(4):
         x=BX(g,1); head(BT[g],x-160,x+160,YB-60)
         for i in range(3):
@@ -128,10 +127,9 @@ if what in('panel','look'):
     if what=='look':
         random.seed(3)
         for n,i in A:
-            if i!=7: knob(AX(i),YA,.5+random.uniform(-.25,.25))
+            knob(AX(i),YA,.5+random.uniform(-.25,.25))
         for g in range(4):
             for i in range(3): knob(BX(g,i),YB,.4+random.uniform(-.3,.3))
-        toggle(True)
     box(0,0,-1,40,40,.1,gap,0); lights(); r=C.sc.render
     if len(sys.argv)>5: x,y,w,h=map(float,sys.argv[5:9]); r.use_border=True; r.border_min_x=x/1500; r.border_max_x=(x+w)/1500; r.border_min_y=1-(y+h)/960; r.border_max_y=1-y/960      # one part again
     go(f'{out}/{sys.argv[9] if len(sys.argv)>9 else what}.png',spp)

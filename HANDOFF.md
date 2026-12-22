@@ -19,3 +19,4 @@ SIGNATURE-Presets überarbeiten; später evtl. Bläser (BREATH). Vor dem ersten 
 - The PHASER was replaced by a REVERB (Fx.h, class Reverb; DECAY, TONE, MIX) at the end of the chain. Third listening version.
 - Feedback 22 Dec, 23:30: panel liked. INIT is now the user's own setting (BELL 0, DRIVE 0.76, MID +11, HIGH +7); BELL must stay low in every preset. Fixed: chorus clicked whenever its wave wrapped, guard bit into single waves on big chords (now 1.5 ms lookahead, reported as latency), bell modes rang > 1 s in the bass and rubbed against the 7th harmonic.
 - User presets: src/UserPresets.h (SAVE in the display, menu: save as, delete, open the folder); VOLUME is not stored.
+- SPREAD (every tine its own place, levels only, mono unchanged); CLEAR LOW is now the lamp right of the name (CL); NIGHT SHIFT is the user's second own sound, in place of LOW LIGHT. Sound: 'wunderschoen'.

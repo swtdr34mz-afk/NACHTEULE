@@ -18,13 +18,15 @@ struct Voicing{ // what a piano technician can turn
   float distance=0;  // pickup distance: + closer = more growl
   float hammer=0;    // tip hardness
   float bell=1;      // upper bending modes
-  float decay=1; float sympathy=1; float mechanics=1; float age=1; float cleanLow=1; };
+  float decay=1; float sympathy=1; float mechanics=1; float age=1; float cleanLow=1;
+  float spread=0;    // every tine its own place: low left, high right, the bass in the middle; only levels, so mono stays the same
+  };
 class Engine{
   struct Key{ float re[NM],im[NM],c[NM],s[NM],gh[NM],gd[NM],vs[NM],vt[NM],iw[NM]; // z = velocity + i*omega*q
-    float off,oy,S,g,last,hp,hpk,dmp,cut,m1,K; bool held=false,on=false,contact=false; float hx,hv,hm; double f0; float nz; float sp[12]; float off0,S0,K0,hm0,oT,sT,gT,bT,bell=1,ds,dk=1; double A5,tilt; };
+    float off,oy,S,g,last,hp,hpk,dmp,cut,m1,K; bool held=false,on=false,contact=false; float hx,hv,hm; double f0; float nz; float sp[12]; float off0,S0,K0,hm0,oT,sT,gT,bT,bell=1,ds,dk=1; double A5,tilt; float place=0,pan=0; };
   struct Sym{ float re[2],im[2],c[2],s[2],r[2]; };
   Key k[NK]; Sym sy[NK]; double fs=192000; bool ped=false; float bus=0; float kn[3][2]{},kc[3],ks[3],kr[3]; float dt; Voicing vo;
-  float coil[4]{},cb[5]; Rng rn; unsigned tick=0;
+  float coil[4]{},coil2[4]{},side=0,hist2[256]{}; bool wide=false; float cb[5]; Rng rn; unsigned tick=0;
   int OS=4; float symK=1.6e-7f; int quiet=0; std::vector<float> fir; float hist[256]{}; int hp=0;
 public:
   double AH(int m)const{ static const double K[]={24,35,45,50,57,62,65,71,76,81,88,100},A[]={2.0,1.75,1.6,1.4,1.05,.85,.68,.55,.38,.25,.13,.06}; return lerpTab(K,A,12,m); }
@@ -33,7 +35,7 @@ public:
     for(int i=0;i<NK;i++) build(i);
     const double kf[3]={118,205,390},kt[3]={.028,.017,.008}; for(int i=0;i<3;i++){ kc[i]=cos(2*NE_PI*kf[i]/fs);ks[i]=sin(2*NE_PI*kf[i]/fs);kr[i]=exp(-1/(kt[i]*fs));kn[i][0]=kn[i][1]=0; }
     double w=2*NE_PI*5200/fs,Q=.8,al=sin(w)/2/Q,a0=1+al; cb[0]=(1-cos(w))/2/a0;cb[1]=2*cb[0];cb[2]=cb[0];cb[3]=-2*cos(w)/a0;cb[4]=(1-al)/a0; memset(coil,0,sizeof coil);
-    int N=128; fir.resize(N); double sum=0; for(int i=0;i<N;i++){ double t=i-(N-1)/2.0,fc=.44/OS*1.0,x=2*fc*(t==0?1:sin(2*NE_PI*fc*t)/(2*NE_PI*fc*t)),u=(double)i/(N-1); x*=.42-.5*cos(2*NE_PI*u)+.08*cos(4*NE_PI*u); fir[i]=(float)x; sum+=x; } for(auto&x:fir)x/=(float)sum; memset(hist,0,sizeof hist); }
+    int N=128; fir.resize(N); double sum=0; for(int i=0;i<N;i++){ double t=i-(N-1)/2.0,fc=.44/OS*1.0,x=2*fc*(t==0?1:sin(2*NE_PI*fc*t)/(2*NE_PI*fc*t)),u=(double)i/(N-1); x*=.42-.5*cos(2*NE_PI*u)+.08*cos(4*NE_PI*u); fir[i]=(float)x; sum+=x; } for(auto&x:fir)x/=(float)sum; memset(hist,0,sizeof hist); memset(hist2,0,sizeof hist2); memset(coil2,0,sizeof coil2); wide=vo.spread>0; }
   void build(int i){ int m=LO+i; Key&q=k[i]; q=Key(); const double age=vo.age; double t=440*pow(2,(m-69)/12.0+rn()*1.6*age/1200); q.f0=t;
     // beam table: spring mass 0.10 .. 0.20 of the rod -> ratios; strike line moves from 0.45 (bass) to 0.25 (treble) of the length
     double r2=7.15+.40*rn()*age, r3=20.1+1.0*rn()*age, r4=37.8+2*rn()*age, xs=std::clamp((double)i/NK,0.,1.);
@@ -47,6 +49,7 @@ public:
     double L=.1456*sqrt(43.65/t), mb=7850*NE_PI*.76e-3*.76e-3*L; q.m1=float(1/mb);
     for(int n=0;n<NM;n++){ bool ok=fr[n]<16000; double w=2*NE_PI*fr[n]; q.c[n]=ok?(float)cos(w/fs):0;q.s[n]=ok?(float)sin(w/fs):0;q.iw[n]=(float)(1/w);q.gh[n]=(float)pow(10,-db[n]/20/fs);q.gd[n]=(float)pow(10,-(db[n]+dd[n])/20/fs);
       double strike=1.0*(1-.45*xs), tip=2.0; q.vs[n]=(float)strike; q.vt[n]=(float)(ok?wt[n]*tip:0); if(n>0&&n<3)q.vs[n]*=.25f; if(n>=3)q.vs[n]*=(float)(.13/(1+pow(2.,(m-66)/6.0))*pow(10,-std::max(0,55-m)*.55/20)); }
+    { const double w=std::clamp((m-43)/17.,0.,1.),at=i*.492+.6; /* worked out over the usual chords from C3 up: none leans to one side */ q.place=(float)std::clamp(w*w*(3-2*w)*(.25*std::clamp((m-70)/26.,-1.,1.)+.55*(2*(at-std::floor(at))-1)),-.85,.85); q.pan=q.place*vo.spread; }
     q.off=(float)((.21-.0012*(m-60))*(1+.14*rn()*age)); q.oy=(float)(.18+.08*rn()*age);
     { static const double HK_[]={28,40,48,60,72,84,100},HT[]={.085,.12,.15,.19,.22,.25,.3}; // contact time of a hard stroke as part of a period, graded like the real tips
       double T=lerpTab(HK_,HT,7,m)/t,h=.35*mb,mr=h*mb/(h+mb); q.hm=(float)h; q.K=(float)(1.5*mr/3.0*pow(3.2/T,3)); }
@@ -80,14 +83,17 @@ public:
   void allOff(){ ped=false; for(auto&q:k)q.held=false; }
   void panic(){ prepare(fs/OS,vo); }
   bool busy=false;
-  float tick1(){ float out=0; tick++; busy=false;
+  float tick1(){ float out=0,sd=0; tick++; busy=false;
     for(int i=0;i<NK;i++){ Key&q=k[i]; bool open=q.held||ped;
-      if(q.on){ busy=true; q.dmp+=((open?0.f:1.f)-q.dmp)*(dt/.006f); float x,y; const float gl=dt*25; q.off+=(q.oT-q.off)*gl;q.S+=(q.sT-q.S)*gl;q.g+=(q.gT-q.g)*gl;q.bell+=(q.bT-q.bell)*gl;q.dk=1/q.ds; step(q,x,y,open); float p=field(x*q.S-q.off,y*q.S-q.oy),d=(p-q.last)*q.g; q.last=p; q.hp+=(d-q.hp)*q.hpk; out+=d-q.cut*q.hp;
+      if(q.on){ busy=true; q.dmp+=((open?0.f:1.f)-q.dmp)*(dt/.006f); float x,y; const float gl=dt*25; q.off+=(q.oT-q.off)*gl;q.S+=(q.sT-q.S)*gl;q.g+=(q.gT-q.g)*gl;q.bell+=(q.bT-q.bell)*gl;q.dk=1/q.ds; step(q,x,y,open); float p=field(x*q.S-q.off,y*q.S-q.oy),d=(p-q.last)*q.g; q.last=p; q.hp+=(d-q.hp)*q.hpk; { const float o=d-q.cut*q.hp; q.pan+=(q.place*vo.spread-q.pan)*gl; out+=o; sd+=o*q.pan; }
         if(((tick+i)&2047)==0&&!q.contact){ float e=0; for(int n=0;n<NM;n++)if((std::fabs(q.re[n])+std::fabs(q.im[n]))*q.iw[n]*q.S<1e-9f)q.re[n]=q.im[n]=0; for(int n=0;n<NM;n++)e=std::max(e,(std::fabs(q.re[n])+std::fabs(q.im[n]))*q.iw[n]*2*q.S); lv[i]=e; if(e<2e-6f){ q.on=false; lv[i]=0; for(int n=0;n<NM;n++)q.re[n]=q.im[n]=0; } } }
       else q.dmp=open?0.f:1.f; }
-    float sum=out; if(vo.sympathy>0) for(int i=0;i<NK;i++){ Key&q=k[i]; Sym&w=sy[i]; bool open=q.held||ped; float am=std::fabs(w.re[0])+std::fabs(w.im[0]); if(am<1e-6f&&!open){ w.re[0]=w.im[0]=w.re[1]=w.im[1]=0; continue; } if(am>2e-6f)busy=true; for(int h=0;h<2;h++){ float r=open?w.r[h]:.9998f,a=w.re[h]+(q.held?0:bus*(h?.35f:1.f)*symK*vo.sympathy); float n=(a*w.c[h]-w.im[h]*w.s[h])*r; w.im[h]=(a*w.s[h]+w.im[h]*w.c[h])*r; w.re[h]=n; out+=n; } }
+    float sum=out; if(vo.sympathy>0) for(int i=0;i<NK;i++){ Key&q=k[i]; Sym&w=sy[i]; bool open=q.held||ped; float am=std::fabs(w.re[0])+std::fabs(w.im[0]); if(am<1e-6f&&!open){ w.re[0]=w.im[0]=w.re[1]=w.im[1]=0; continue; } if(am>2e-6f)busy=true; for(int h=0;h<2;h++){ float r=open?w.r[h]:.9998f,a=w.re[h]+(q.held?0:bus*(h?.35f:1.f)*symK*vo.sympathy); float n=(a*w.c[h]-w.im[h]*w.s[h])*r; w.im[h]=(a*w.s[h]+w.im[h]*w.c[h])*r; w.re[h]=n; out+=n; sd+=n*q.pan; } }
     bus=sum; for(int i=0;i<3;i++){ float a=kn[i][0]*kc[i]-kn[i][1]*ks[i],b=kn[i][0]*ks[i]+kn[i][1]*kc[i]; kn[i][0]=a*kr[i];kn[i][1]=b*kr[i]; out+=kn[i][0]; }
-    float z=cb[0]*out+cb[1]*coil[0]+cb[2]*coil[1]-cb[3]*coil[2]-cb[4]*coil[3]; coil[1]=coil[0];coil[0]=out;coil[3]=coil[2];coil[2]=z; return z; }
-  float process(){ if(todo>0) voice(k[--todo]); if(silent())return 0; quiet=busy?0:quiet+1; for(int j=0;j<OS;j++){ hist[hp]=tick1(); hp=(hp+1)&255; } float o=0; int n=(int)fir.size(); for(int i=0;i<n;i++)o+=fir[i]*hist[(hp-1-i)&255]; return o; }
+    float z=cb[0]*out+cb[1]*coil[0]+cb[2]*coil[1]-cb[3]*coil[2]-cb[4]*coil[3]; coil[1]=coil[0];coil[0]=out;coil[3]=coil[2];coil[2]=z;
+    side=0; if(wide){ side=cb[0]*sd+cb[1]*coil2[0]+cb[2]*coil2[1]-cb[3]*coil2[2]-cb[4]*coil2[3]; coil2[1]=coil2[0];coil2[0]=sd;coil2[3]=coil2[2];coil2[2]=side; } return z; }
+  float process(){ float m,s; process(m,s); return m; }
+  // m: all tines; s: the difference, left = m-s, right = m+s
+  void process(float&m,float&s){ m=s=0; if(todo>0) voice(k[--todo]); if(silent())return; if(vo.spread>0)wide=true; quiet=busy?0:quiet+1; for(int j=0;j<OS;j++){ hist[hp]=tick1(); hist2[hp]=side; hp=(hp+1)&255; } int n=(int)fir.size(); for(int i=0;i<n;i++)m+=fir[i]*hist[(hp-1-i)&255]; if(wide)for(int i=0;i<n;i++)s+=fir[i]*hist2[(hp-1-i)&255]; }
 };
 }

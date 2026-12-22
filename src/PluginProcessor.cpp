@@ -12,7 +12,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
         const juce::ParameterID id { d.id, 1 };
         const juce::String name = juce::String(GROUP[p]) + " " + juce::String(d.name).toLowerCase();
         if (p == VWAVE) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "square", "ramp", "triangle", "sine" }, 3)); continue; }
-        if (p == CLEARLOW) { l.add(std::make_unique<juce::AudioParameterBool>(id, name, true)); continue; }
         juce::NormalisableRange<float> r(d.lo, d.hi);
         r.setSkewForCentre(d.mid);
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes().withLabel(d.unit)));
@@ -32,7 +31,7 @@ bool NachteuleProcessor::isBusesLayoutSupported(const BusesLayout &l) const
 static ne::Voicing voicing(const NachteuleProcessor &p)
 {
     ne::Voicing v; v.voicing = p.value(VOICING); v.distance = p.value(DISTANCE); v.hammer = p.value(HAMMER); v.bell = 0.5f * p.value(BELL);
-    v.decay = p.value(DECAY); v.mechanics = p.value(NOISE); v.cleanLow = p.value(CLEARLOW) > 0.5f ? 1.0f : 0.0f; return v;
+    v.decay = p.value(DECAY); v.mechanics = p.value(NOISE); v.spread = p.value(SPREAD); v.cleanLow = p.value(CLEARLOW) > 0.5f ? 1.0f : 0.0f; return v;
 }
 static ne::PreParams preamp(const NachteuleProcessor &p)
 {
@@ -76,7 +75,7 @@ void NachteuleProcessor::render(float *l, float *r, int n)
 {
     for (int i = 0; i < n; i++) {
         if (--untilControls < 0) { controls(); untilControls = 31; }
-        pre.run(engine.process(), l[i], r[i]);
+        float mid, side; engine.process(mid, side); pre.run(mid, side, l[i], r[i]);
         vol += (juce::Decibels::decibelsToGain(value(VOL), -30.0f) - vol) * 0.002f;
         l[i] *= vol * 0.45f; r[i] *= vol * 0.45f;
         fx.run(l[i], r[i]);

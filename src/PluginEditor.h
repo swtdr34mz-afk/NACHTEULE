@@ -9,7 +9,7 @@
 
 namespace nt_ui {
 class Panel;
-class Control : public juce::Component      /* a knob; CLEAR LOW is a toggle switch, WAVE a knob with four places */
+class Control : public juce::Component      /* a knob; WAVE has four places; CLEAR LOW is the lamp beside the name */
 {
 public:
     Control(Panel &p, int param);
@@ -23,7 +23,7 @@ public:
     void mouseEnter(const juce::MouseEvent &) override;
     void mouseExit(const juce::MouseEvent &) override;
     juce::String text() const;
-    const int param; const bool toggle, wave;
+    const int param; const bool wave, lamp;
     float drawn = -1;
 private:
     Panel &panel; float start = 0; bool open = false; const float shade; juce::Image made; int madeFor = 0;
@@ -59,7 +59,7 @@ public:
     juce::OwnedArray<Control> controls;
     Action action;
     swtd::KofiButton kofi;
-    juce::Image back, tag, lever[2]; std::vector<juce::Image> knob; double px = 0; int knobSize = 0;
+    juce::Image back, tag; std::vector<juce::Image> knob; double px = 0; int knobSize = 0;
     juce::Typeface::Ptr face;
 private:
     void timerCallback() override;

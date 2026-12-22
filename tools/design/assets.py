@@ -9,6 +9,8 @@ for i,(x,y) in enumerate(((36,576),(1440,576),(36,928),(1440,928))):     # the s
     c=(x*K+2,y*K+2,(x+24)*K-2,(y+24)*K-2); panel.paste(Image.open(f'{src}/s{i}.png').convert('RGB').crop(c),c[:2])
 x=Image.open(f'{src}/fxrow.png').convert('RGB') if __import__('os').path.exists(f'{src}/fxrow.png') else None      # a part rendered later: DELAY and REVERB
 if x: c=(750*K,768*K,1452*K,916*K); panel.paste(x.crop(c),c[:2])
+x=f'{src}/toprow.png'
+if __import__('os').path.exists(x): c=(42*K,602*K-42,1458*K,742*K); panel.paste(Image.open(x).convert('RGB').crop(c),c[:2])
 # traces of use on the deck only, never over a part: dust and a few hair-thin scratches
 random.seed(11); wear=Image.new('L',panel.size,0); d=ImageDraw.Draw(wear)
 free=lambda x,y: not any(abs(x-(100+100*i))<56 and abs(y-672)<72 for i in range(14)) and not any(abs(x-round(62+344*(g+.5)+104*(i-1)))<58 and abs(y-852)<74 for g in range(4) for i in range(3)) and abs(y-596)>12 and abs(y-778)>12
@@ -44,4 +46,3 @@ F=[sprite(Image.open(f'{src}/knob{k:02d}.png')) for k in range(96)]; w=F[0][0].s
 s=Image.new('RGB',(12*w,8*w))
 for k,(c,_) in enumerate(F): s.paste(c,(k%12*w,k//12*w))
 jpg(s,'knobs',90); F[0][1].save(f'{out}/knobs_alpha.png')
-for t in (0,1): c,al=sprite(Image.open(f'{src}/toggle{t}.png')); c.putalpha(al); c.save(f'{out}/toggle{t}.png')
