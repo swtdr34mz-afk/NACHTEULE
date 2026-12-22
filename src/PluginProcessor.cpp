@@ -67,8 +67,7 @@ void NachteuleProcessor::handle(const juce::MidiMessage &m)
         down[n]++; int k = n; while (k < ne::LO) k += 12; while (k > ne::HI) k -= 12; struck[k - ne::LO]++;
     } else if (m.isNoteOff()) {
         const int n = m.getNoteNumber(); down[n] = 0; engine.noteOff(n);
-    } else if (m.isSustainPedalOn()) engine.pedal(true);
-    else if (m.isSustainPedalOff()) engine.pedal(false);
+    } else if (m.isController() && m.getControllerNumber() == 64) engine.pedal((float)m.getControllerValue() / 127.0f);
     else if (m.isAllNotesOff() || m.isAllSoundOff()) { engine.allOff(); std::fill(std::begin(down), std::end(down), 0); }
 }
 void NachteuleProcessor::render(float *l, float *r, int n)
