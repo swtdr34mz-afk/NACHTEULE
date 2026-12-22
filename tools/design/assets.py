@@ -7,6 +7,8 @@ def jpg(im,n,q=90): im.save(f'{out}/{n}.jpg',quality=q,subsampling=0)
 panel=Image.open(f'{src}/panel.png').convert('RGB'); assert panel.size==(1500*K,960*K)
 for i,(x,y) in enumerate(((36,576),(1440,576),(36,928),(1440,928))):     # the screws, rendered again with light of their own
     c=(x*K+2,y*K+2,(x+24)*K-2,(y+24)*K-2); panel.paste(Image.open(f'{src}/s{i}.png').convert('RGB').crop(c),c[:2])
+x=Image.open(f'{src}/fxrow.png').convert('RGB') if __import__('os').path.exists(f'{src}/fxrow.png') else None      # a part rendered later: DELAY and REVERB
+if x: c=(750*K,768*K,1452*K,916*K); panel.paste(x.crop(c),c[:2])
 # traces of use on the deck only, never over a part: dust and a few hair-thin scratches
 random.seed(11); wear=Image.new('L',panel.size,0); d=ImageDraw.Draw(wear)
 free=lambda x,y: not any(abs(x-(100+100*i))<56 and abs(y-672)<72 for i in range(14)) and not any(abs(x-round(62+344*(g+.5)+104*(i-1)))<58 and abs(y-852)<74 for g in range(4) for i in range(3)) and abs(y-596)>12 and abs(y-778)>12

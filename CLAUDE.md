@@ -13,7 +13,7 @@
 
 ## This repo
 - Start with HANDOFF.md.
-- `src/Engine.h` hammer, tine, pickup (73 keys, no samples, no JUCE); `src/Preamp.h` comp, drive, EQ, stereo vibrato; `src/Fx.h` chorus, phaser, delay, guard.
+- `src/Engine.h` hammer, tine, pickup (73 keys, no samples, no JUCE); `src/Preamp.h` comp, drive, EQ, stereo vibrato; `src/Fx.h` chorus, delay, reverb, guard.
 - Rule for the sound: measure the distortion of every chain with chords (at most -35 dB with DRIVE at 0). No tube, no speaker.
 - Tests: `cmake -B build-tools -DNE_TOOLS=ON` - `ne_engine_test [dir]` (dir: writes demos), `ne_render DIR` (pictures of the panel at rest, struck, swinging, in three sizes; its tests).
 - A PR with the label `test` builds Windows only (a version to listen to).

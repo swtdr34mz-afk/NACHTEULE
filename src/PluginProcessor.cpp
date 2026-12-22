@@ -56,7 +56,7 @@ void NachteuleProcessor::controls()
     glide(now.comp, t.comp); glide(now.drive, t.drive); glide(now.low, t.low); glide(now.mid, t.mid); glide(now.midHz, t.midHz); glide(now.high, t.high);
     glide(now.panRate, t.panRate); glide(now.panDepth, t.panDepth); now.panWave = t.panWave;
     pre.set(now); engine.setVoicing(voicing(*this));
-    ne::FxParams f; f.choRate = value(CRATE); f.choDepth = value(CDEPTH); f.choMix = value(CMIX); f.phRate = value(PRATE); f.phDepth = value(PDEPTH); f.phMix = value(PMIX);
+    ne::FxParams f; f.choRate = value(CRATE); f.choDepth = value(CDEPTH); f.choMix = value(CMIX); f.rvDecay = value(RDECAY); f.rvTone = value(RTONE); f.rvMix = value(RMIX);
     f.dlTime = value(DTIME); f.dlFb = value(DFEED); f.dlMix = value(DMIX); fx.set(f);
 }
 void NachteuleProcessor::handle(const juce::MidiMessage &m)

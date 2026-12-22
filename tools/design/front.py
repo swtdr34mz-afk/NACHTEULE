@@ -46,7 +46,7 @@ def knob(x,y,v=0,par=None):
 YA,YB=656,838; PX=1400/14
 A=[('VOLUME',0),('VOICING',1),('DISTANCE',2),('HAMMER',3),('BELL',4),('DECAY',5),('NOISE',6),('CLEAR LOW',7),('COMP',8),('DRIVE',9),('LOW',10),('MID',11),('FREQ',12),('HIGH',13)]
 AX=lambda i:100+100*i
-B=[('RATE','DEPTH','WAVE'),('RATE','DEPTH','MIX'),('RATE','DEPTH','MIX'),('TIME','FEEDBACK','MIX')]; BT=['VIBRATO','CHORUS','PHASER','DELAY']
+B=[('RATE','DEPTH','WAVE'),('RATE','DEPTH','MIX'),('TIME','FEEDBACK','MIX'),('DECAY','TONE','MIX')]; BT=['VIBRATO','CHORUS','DELAY','REVERB']
 BX=lambda g,i:round(62+344*(g+.5)+104*(i-1))
 WAVE=(BX(0,2),YB); TOG=(AX(7),YA)
 def ticks(x,y,n=11,m=silver):

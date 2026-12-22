@@ -11,7 +11,7 @@
 /* the parameters (their IDs never change after a release) */
 namespace nt {
 enum Param { VOICING, DISTANCE, HAMMER, BELL, DECAY, NOISE, CLEARLOW, COMP, DRIVE, LOW, MID, FREQ, HIGH,
-             VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, PRATE, PDEPTH, PMIX, DTIME, DFEED, DMIX, VOL, NPARAM };
+             VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, DTIME, DFEED, DMIX, RDECAY, RTONE, RMIX, VOL, NPARAM };
 struct Def { const char *id, *name; float lo, hi, def, mid; const char *unit; };       /* mid: the value at the knob's middle */
 inline const Def DEF[NPARAM] = {
     { "voicing", "VOICING", -1, 1, 0, 0, "" }, { "distance", "DISTANCE", -1, 1, 0, 0, "" }, { "hammer", "HAMMER", -1, 1, 0, 0, "" },
@@ -20,11 +20,11 @@ inline const Def DEF[NPARAM] = {
     { "freq", "FREQ", 100, 2000, 990, 450, "Hz" }, { "high", "HIGH", -15, 15, -8, 0, "dB" },
     { "vrate", "RATE", 0.1f, 20, 1, 2, "Hz" }, { "vdepth", "DEPTH", 0, 1, 0.35f, 0.5f, "" }, { "vwave", "WAVE", 0, 3, 3, 1.5f, "" },
     { "crate", "RATE", 0.05f, 6, 0.45f, 0.8f, "Hz" }, { "cdepth", "DEPTH", 0, 1, 0.5f, 0.5f, "" }, { "cmix", "MIX", 0, 1, 0, 0.5f, "" },
-    { "prate", "RATE", 0.03f, 6, 0.25f, 0.6f, "Hz" }, { "pdepth", "DEPTH", 0, 1, 0.7f, 0.5f, "" }, { "pmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "dtime", "TIME", 0.06f, 0.8f, 0.38f, 0.3f, "s" }, { "dfeed", "FEEDBACK", 0, 0.95f, 0.35f, 0.475f, "" }, { "dmix", "MIX", 0, 1, 0, 0.5f, "" },
+    { "rdecay", "DECAY", 0.4f, 12, 2.4f, 2.4f, "sec" }, { "rtone", "TONE", 0, 1, 0.45f, 0.5f, "" }, { "rmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "vol", "VOLUME", -30, 12, 0, -6, "dB" } };
 inline const char *const GROUP[NPARAM] = { "tine", "tine", "tine", "tine", "tine", "tine", "tine", "preamp", "preamp", "eq", "eq", "eq", "eq", "vibrato", "vibrato", "vibrato",
-    "chorus", "chorus", "chorus", "phaser", "phaser", "phaser", "delay", "delay", "delay", "output" };
+    "chorus", "chorus", "chorus", "delay", "delay", "delay", "reverb", "reverb", "reverb", "output" };
 /* sounds to learn from; whatever is not named stands on its start value */
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
@@ -33,7 +33,7 @@ inline const std::vector<Preset> &presets()
     static const std::vector<Preset> p {
         { "INIT", {} },
         { "VELVET", { { VOICING, -0.35f }, { HAMMER, -0.4f }, { BELL, 0.8f }, { COMP, 0.3f }, { LOW, 3 }, { MID, 2.5f }, { FREQ, 420 }, { HIGH, -7 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f } } },
-        { "NEON FOG", { { VOICING, 0.25f }, { HAMMER, -0.6f }, { DECAY, 1.8f }, { BELL, 1.2f }, { LOW, 0 }, { HIGH, -6 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.55f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { PMIX, 0.6f }, { PRATE, 0.09f }, { DMIX, 0.32f }, { DTIME, 0.52f }, { DFEED, 0.55f } } },
+        { "NEON FOG", { { VOICING, 0.25f }, { HAMMER, -0.6f }, { DECAY, 1.8f }, { BELL, 1.2f }, { LOW, 0 }, { HIGH, -6 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.55f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { RMIX, 0.5f }, { RDECAY, 6 }, { RTONE, 0.4f }, { DMIX, 0.32f }, { DTIME, 0.52f }, { DFEED, 0.55f } } },
         { "LOW LIGHT", { { VOICING, 0.5f }, { DISTANCE, 0.35f }, { HAMMER, 0.2f }, { BELL, 0.5f }, { COMP, 0.5f }, { DRIVE, 0.12f }, { LOW, 5 }, { MID, 3 }, { FREQ, 700 }, { HIGH, -9 }, { VDEPTH, 0 } } } };
     return p;
 }

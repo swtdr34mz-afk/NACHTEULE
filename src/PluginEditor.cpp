@@ -10,7 +10,7 @@ namespace {
 const Colour AMBER(0xffffa53c);
 constexpr int YA = 656, YB = 838, FRAMES = 96, KNOB = 112, LEVER = 100;
 constexpr int rowA[14] = { VOL, VOICING, DISTANCE, HAMMER, BELL, DECAY, NOISE, CLEARLOW, COMP, DRIVE, LOW, MID, FREQ, HIGH };
-constexpr int rowB[12] = { VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, PRATE, PDEPTH, PMIX, DTIME, DFEED, DMIX };
+constexpr int rowB[12] = { VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, DTIME, DFEED, DMIX, RDECAY, RTONE, RMIX };
 int bx(int g, int i) { return juce::roundToInt(62 + 344 * (g + 0.5) + 104 * (i - 1)); }
 const juce::Rectangle<int> WINDOW(50, 44, 1400, 440), DISPLAY(1061, 522, 348, 34), PREV(1061, 522, 40, 34), NEXT(1369, 522, 40, 34);
 constexpr float EYE[2] = { 578, 922 }, EYEY = 539;
@@ -39,6 +39,7 @@ juce::String Control::text() const
     if (u == "dB") return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB";
     if (u == "Hz") return juce::String(v, v < 10 ? 2 : 0) + " Hz";
     if (u == "s") return juce::String(juce::roundToInt(v * 1000)) + " ms";
+    if (u == "sec") return juce::String(v, 1) + " s";
     if (u == "x") return juce::String(v, 2) + " x";
     const int pc = juce::roundToInt(v * 100); return (d.lo < 0 && pc > 0 ? "+" : "") + juce::String(pc);
 }
