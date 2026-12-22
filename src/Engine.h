@@ -74,6 +74,7 @@ public:
   void pedal(bool p){ ped=p; }
   bool silent()const{ return quiet>(int)(fs/OS); }
   float level(int i)const{ return lv[i]; }  // 0..1, for the panel
+  bool open(int i)const{ return k[i].held||(ped&&lv[i]>1e-4f); }
   float lv[NK]{};
   void allOff(){ ped=false; for(auto&q:k)q.held=false; }
   void panic(){ prepare(fs/OS,vo); }

@@ -10,10 +10,21 @@ int main(int argc, char **argv)
     juce::MidiBuffer off; off.addEvent(juce::MidiMessage::allNotesOff(1), 0);
     for (int i = 0; i < p.getNumPrograms(); i++) { p.setCurrentProgram(i); run(0.5, off); const float k = run(1.5, chord); ok(k > 0.05f && k < 0.72f, p.getProgramName(i) + " peak " + juce::String(k, 3)); }
     p.setCurrentProgram(2); juce::MemoryBlock st; p.getStateInformation(st); p.setCurrentProgram(0); p.setStateInformation(st.getData(), (int)st.getSize()); ok(p.program == 2 && std::abs(p.value(nt::CMIX) - 0.55f) < 0.01f, "the state comes back"); p.setCurrentProgram(0); run(0.4, chord);
-    std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditor()); auto &pa = dynamic_cast<NachteuleEditor *>(e.get())->panel; e->setSize(1200, 660);
+    std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditor()); auto &ed = dynamic_cast<NachteuleEditor &>(*e); auto &pa = ed.panel;
     ok(pa.controls.size() == nt::NPARAM, "every parameter has a control");
-    for (auto *a : pa.controls) { ok(pa.getLocalBounds().contains(a->getBounds()), juce::String("inside ") + nt::DEF[a->param].id); for (auto *b : pa.controls) if (a < b) if (a->getBounds().intersects(b->getBounds())) ok(false, juce::String("overlap ") + nt::DEF[a->param].id + "/" + nt::DEF[b->param].id); }
-    for (int i = 0; i < 20; i++) juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
-    juce::Image im = e->createComponentSnapshot(e->getLocalBounds(), true, 1.5f); juce::File f(juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "panel.png")); f.deleteFile(); f.getParentDirectory().createDirectory(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(im, o);
+    for (int i = 0; i < nt::NPARAM; i++) { int n = 0; for (auto *c : pa.controls) n += c->param == i; ok(n == 1, juce::String("one control for ") + nt::DEF[i].id); }
+    /* the edges: a point just inside each knob hits this knob and no neighbour */
+    for (auto *a : pa.controls) { const float r = a->toggle ? 30.0f : 40.0f; const float c = (float)a->getWidth() * 0.5f - (a->toggle ? 4.0f : 6.0f); for (int k = 0; k < 8; k++) { const float w = (float)k * 0.7854f; const auto at = a->getPosition().toFloat() + juce::Point<float>(c + r * std::cos(w), c + r * std::sin(w)); if (pa.getComponentAt(at) != a) ok(false, juce::String("edge ") + nt::DEF[a->param].id); } }
+    const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "shots"); dir.createDirectory();
+    auto shot = [&](const juce::String &name) { juce::Image im = e->createComponentSnapshot(e->getLocalBounds(), true, 1.0f); juce::File f(dir.getChildFile(name + ".png")); f.deleteFile(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(im, o); return im; };
+    auto play = [&](juce::MidiBuffer m, double s) { juce::AudioBuffer<float> b(2, 800); for (int i = 0; i < s * 60; i++) { p.processBlock(b, m); m.clear(); pa.tick(1.0f / 60); } };
+    const double t0 = juce::Time::getMillisecondCounterHiRes(); e->setSize(1500, 960); ed.sharp(); std::cout << "pictures made in " << juce::Time::getMillisecondCounterHiRes() - t0 << " ms\n";
+    play(off, 1.5); ok(pa.action.still(), "at rest nothing moves"); const auto rest = shot("rest");
+    play(chord, 0.018); shot("strike"); play({}, 0.05); shot("swing"); ok(!pa.action.still(), "a chord moves the hammers");
+    juce::MidiBuffer all; for (int n = 28; n <= 100; n++) all.addEvent(juce::MidiMessage::noteOn(1, n, 0.9f), 0);
+    play(all, 0.02); double busy = 0; for (int i = 0; i < 30; i++) { juce::AudioBuffer<float> b(2, 800); juce::MidiBuffer m; p.processBlock(b, m); const double t1 = juce::Time::getMillisecondCounterHiRes(); pa.tick(1.0f / 60); busy += juce::Time::getMillisecondCounterHiRes() - t1; } std::cout << "all 73 keys: " << busy / 30 << " ms a frame\n";
+    play(off, 0.06); shot("release"); play({}, 3); ok(pa.action.still(), "after the release all is still again"); const auto end = shot("end");
+    { int diff = 0; for (int y = 50; y < 470; y += 3) for (int x = 60; x < 1440; x += 3) if (std::abs(rest.getPixelAt(x, y).getBrightness() - end.getPixelAt(x, y).getBrightness()) > 0.02f) diff++; ok(diff == 0, "the picture is back at rest (" + juce::String(diff) + ")"); }
+    for (int w : { 750, 2250 }) { e->setSize(w, w * 960 / 1500); ed.sharp(); play({}, 0.05); shot("w" + juce::String(w)); }
     std::cout << (bad ? "FAILED\n" : "all good\n"); return bad;
 }

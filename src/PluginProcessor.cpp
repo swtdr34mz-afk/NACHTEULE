@@ -65,7 +65,7 @@ void NachteuleProcessor::handle(const juce::MidiMessage &m)
         const int n = m.getNoteNumber();
         int below = 0; for (int i = 0; i < n; i++) if (down[i] > 0) below = 1;
         engine.noteOn(n, 0.12f + 0.88f * m.getFloatVelocity(), below && n < 56 ? 0.45f * juce::jmin(1.0f, (float)(56 - n) / 8.0f) : 0.0f);      /* CLEAR LOW: crowded low notes make room for the lowest */
-        down[n]++;
+        down[n]++; int k = n; while (k < ne::LO) k += 12; while (k > ne::HI) k -= 12; struck[k - ne::LO]++;
     } else if (m.isNoteOff()) {
         const int n = m.getNoteNumber(); down[n] = 0; engine.noteOff(n);
     } else if (m.isSustainPedalOn()) engine.pedal(true);
@@ -98,7 +98,8 @@ void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiB
     if (buf.getNumChannels() >= 2) { buf.copyFrom(0, 0, L.data(), n); buf.copyFrom(1, 0, R.data(), n); }
     else if (buf.getNumChannels() == 1) for (int i = 0; i < n; i++) buf.setSample(0, i, 0.5f * (L[(size_t)i] + R[(size_t)i]));
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
-    for (int k = 0; k < ne::NK; k++) shown[k] = engine.level(k);
+    for (int k = 0; k < ne::NK; k++) { shown[k] = engine.level(k); lifted[k] = engine.open(k); }
+    const float sway = now.panDepth * pre.sway(); lamp[0] = juce::jlimit(0.0f, 1.0f, 0.5f - 0.5f * sway); lamp[1] = juce::jlimit(0.0f, 1.0f, 0.5f + 0.5f * sway);
 }
 void NachteuleProcessor::setCurrentProgram(int index)
 {

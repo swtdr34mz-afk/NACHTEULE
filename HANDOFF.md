@@ -12,3 +12,7 @@ Mitschwingen klein halten (schaukelt sich mit Pedal auf). Hammer darf nicht zu l
 **Tests:** `ne_engine_test`, `ne_render out.png`.
 **Offen:** Rückmeldung zum Klang; echte Oberfläche nach Plugin-Standard (Rauchglas, Zungen glühen bernstein); MPE, Pitchbend, halbes Pedal; User-Presets, Willkommenskarte, ?-Knopf + Manual;
 SIGNATURE-Presets überarbeiten; später evtl. Bläser (BREATH). Vor dem ersten Release: Notiz mit [major].
+
+## 22 December, evening: the new panel
+- The first panel was turned down. Now: open lid, 73 hammers/tines/tone bars/pickups that move with every note (src/PluginEditor.cpp, `Action`), front with rendered knobs, toggle, maker's plate and amber display; the two lamps follow the vibrato left/right.
+- Next: feedback on panel and sound from the second listening version; then MPE, pitch bend, half pedal, user presets, welcome card, ?-button and manual, better SIGNATURE presets. Default branch on GitHub must be switched to `main` before the first release.

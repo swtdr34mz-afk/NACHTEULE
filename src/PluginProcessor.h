@@ -68,6 +68,9 @@ public:
     juce::RangedAudioParameter *param(int p) const { return params[p]; }
     float value(int p) const { return raw[p]->load(); }
     float level(int key) const { return shown[key].load(); }
+    int strikes(int key) const { return struck[key].load(); }      /* for the panel: how often a hammer hit, and whether the damper is off the tine */
+    bool open(int key) const { return lifted[key].load(); }
+    float eye(int side) const { return lamp[side].load(); }        /* the vibrato's left and right, 0..1 */
     double uiScale = 0.0;
     std::atomic<int> program { 0 };
     juce::AudioProcessorValueTreeState apvts;
@@ -80,7 +83,8 @@ private:
     ne::PreParams now; float vol = 1;
     juce::RangedAudioParameter *params[nt::NPARAM] {};
     std::atomic<float> *raw[nt::NPARAM] {};
-    std::atomic<float> shown[ne::NK] {};
+    std::atomic<float> shown[ne::NK] {}, lamp[2] {};
+    std::atomic<int> struck[ne::NK] {}; std::atomic<bool> lifted[ne::NK] {};
     int down[128] {}, untilControls = 0;
     std::vector<float> L, R;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NachteuleProcessor)

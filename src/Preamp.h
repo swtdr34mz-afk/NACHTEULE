@@ -11,6 +11,9 @@ class Preamp{ struct Bq{ double b0=1,b1=0,b2=0,a1=0,a2=0,z1=0,z2=0; float run(fl
     void pk(double fs,double f,double g,double Q){ double A=pow(10,g/40),w=2*NE_PI*f/fs,al=sin(w)/2/Q,a0=1+al/A; b0=(1+al*A)/a0;b1=-2*cos(w)/a0;b2=(1-al*A)/a0;a1=b1;a2=(1-al/A)/a0; }
     void lp(double fs,double f){ double w=2*NE_PI*std::min(f,fs*.45)/fs,al=sin(w)/1.4142,a0=1+al; b0=(1-cos(w))/2/a0;b1=2*b0;b2=b0;a1=-2*cos(w)/a0;a2=(1-al)/a0; } } eq[4];
   double fs=48000,ph=0; float env=0,g=1,x1=0,pan=0; PreParams p;
+ public:
+  float sway()const{ return pan; }
+ private:
   static double F1(double x){ return std::sqrt(1+x*x); }
 public:
   void prepare(double r){ fs=r; set(p); } void phase(double x){ ph=x; }

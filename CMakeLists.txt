@@ -66,7 +66,8 @@ juce_add_plugin(Nachteule
     BLUETOOTH_PERMISSION_ENABLED TRUE
     BLUETOOTH_PERMISSION_TEXT "NACHTEULE uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
-set(NE_DATA res/swtdr34mz-tag.png)
+file(GLOB NE_DATA CONFIGURE_DEPENDS res/gui/*.jpg res/gui/*.png res/gui/*.ttf)
+list(APPEND NE_DATA res/swtdr34mz-tag.png)
 juce_add_binary_data(NEData SOURCES ${NE_DATA})
 set(NE_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp)
 set(NE_INCLUDES src common)
