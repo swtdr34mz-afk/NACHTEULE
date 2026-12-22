@@ -1,0 +1,17 @@
+/* the sound's rules, without JUCE: tuning, even touch, no distortion of chords, no clicks, silence, broken numbers */
+#include "../src/Engine.h"
+#include "../src/Preamp.h"
+#include "../src/Fx.h"
+#include <cstdio>
+#include <memory>
+#include <complex>
+static int bad=0; static void ok(bool c,const char*n,double v){ printf("%s %-46s %.3f\n",c?"ok  ":"FAIL",n,v); if(!c)bad++; }
+static double part(const std::vector<float>&y,int a,int n,double f,double sr){ std::complex<double> s=0; for(int i=0;i<n;i++){ double w=.5-.5*cos(2*ne::NE_PI*i/n); s+=w*y[a+i]*std::polar(1.0,-2*ne::NE_PI*f*i/sr);} return std::abs(s)/n; }
+int main(){ const double sr=48000; auto E=std::make_unique<ne::Engine>(); E->prepare(sr);
+ auto play=[&](std::vector<std::pair<int,float>> k,double hold,double sec){ E->panic(); for(auto&q:k)E->noteOn(q.first,q.second); std::vector<float>y((size_t)(sec*sr)); for(size_t i=0;i<y.size();i++){ if(i==(size_t)(hold*sr))for(auto&q:k)E->noteOff(q.first); y[i]=E->process(); } return y; };
+ double worst=0; for(int m=30;m<98;m+=7){ auto y=play({{m,.6f}},2,2); double f=440*pow(2,(m-69)/12.0),best=0,at=0; for(double c=-20;c<=20;c+=.5){ double p=part(y,4800,72000,f*pow(2,c/1200),sr); if(p>best){best=p;at=c;} } worst=std::max(worst,fabs(at)); } ok(worst<=5,"tuning, cent",worst);
+ double flat=99,big=0; for(int m=28;m<=100;m+=4){ double o=-99; for(int v=2;v<=10;v++){ auto y=play({{m,v*.1f}},1,.5); double e=0; for(float x:y)e+=x*x; e=10*log10(e/y.size()+1e-15); if(v>2){flat=std::min(flat,e-o);big=std::max(big,e-o);} o=e; } } ok(flat>.3,"each stronger touch is louder, least step dB",flat); ok(big<9,"no jump between touches, largest step dB",big);
+ { ne::Preamp P; P.prepare(sr); ne::PreParams q; q.low=4;q.high=-8;q.panDepth=0; P.set(q); auto y=play({{41,.9f},{52,.9f},{57,.9f},{60,.9f},{64,.9f}},3,2.5); float L,R; for(auto&x:y){P.run(x,L,R);x=L;} int n=65536; double tot=0,dirt=0; for(int b=20;b<4000*n/sr;b++){ double f=b*sr/n; double p=part(y,20000,n,f,sr);p*=p; tot+=p; bool own=false; for(int m:{41,52,57,60,64}){ double h=440*pow(2,(m-69)/12.0); double k=std::round(f/h); if(k>=1&&fabs(f-k*h)<3+k*h*.004)own=true; } if(!own)dirt+=p; } ok(10*log10(dirt/tot)<-35,"hard chord, foreign tones dB",10*log10(dirt/tot)); }
+ { auto y=play({{36,1.f},{40,1.f},{43,1.f},{48,1.f}},1,30); double e=0; for(size_t i=y.size()-4800;i<y.size();i++)e=std::max(e,(double)fabs(y[i])); ok(e==0&&E->silent(),"after the notes: silence and no work",e); }
+ { ne::Fx F; F.prepare(sr); float L=NAN,R=1; F.run(L,R); float a=.1f,b=.1f; F.run(a,b); ok(std::isfinite(a)&&L==0,"broken numbers become silence",a); ne::FxParams f; f.choMix=f.phMix=f.dlMix=1; f.dlFb=.95f; F.set(f); double pk=0; for(int i=0;i<480000;i++){ float l=(float)sin(i*.05)*3,r=l; F.run(l,r); pk=std::max(pk,(double)std::max(fabs(l),fabs(r))); } ok(pk<=.7072,"guard: never above -3 dBFS",pk); }
+ printf(bad?"%d FAILED\n":"all good\n",bad); return bad; }

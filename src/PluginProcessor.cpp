@@ -1,0 +1,129 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 swtdr34mz (NACHTEULE) */
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+using namespace nt;
+
+juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout l;
+    for (int p = 0; p < NPARAM; p++) {
+        auto &d = DEF[p];
+        const juce::ParameterID id { d.id, 1 };
+        const juce::String name = juce::String(GROUP[p]) + " " + juce::String(d.name).toLowerCase();
+        if (p == VWAVE) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "square", "ramp", "triangle", "sine" }, 3)); continue; }
+        if (p == CLEARLOW) { l.add(std::make_unique<juce::AudioParameterBool>(id, name, true)); continue; }
+        juce::NormalisableRange<float> r(d.lo, d.hi);
+        r.setSkewForCentre(d.mid);
+        l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes().withLabel(d.unit)));
+    }
+    return l;
+}
+NachteuleProcessor::NachteuleProcessor()
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "NACHTEULE", layout())
+{
+    for (int p = 0; p < NPARAM; p++) { params[p] = apvts.getParameter(DEF[p].id); raw[p] = apvts.getRawParameterValue(DEF[p].id); }
+}
+bool NachteuleProcessor::isBusesLayoutSupported(const BusesLayout &l) const
+{
+    auto o = l.getMainOutputChannelSet();
+    return o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo();
+}
+static ne::Voicing voicing(const NachteuleProcessor &p)
+{
+    ne::Voicing v; v.voicing = p.value(VOICING); v.distance = p.value(DISTANCE); v.hammer = p.value(HAMMER); v.bell = p.value(BELL);
+    v.decay = p.value(DECAY); v.mechanics = p.value(NOISE); v.cleanLow = p.value(CLEARLOW) > 0.5f ? 1.0f : 0.0f; return v;
+}
+static ne::PreParams preamp(const NachteuleProcessor &p)
+{
+    ne::PreParams q; q.comp = p.value(COMP); q.drive = p.value(DRIVE); q.low = p.value(LOW); q.mid = p.value(MID); q.midHz = p.value(FREQ); q.high = p.value(HIGH);
+    q.panRate = p.value(VRATE); q.panDepth = p.value(VDEPTH); q.panWave = juce::roundToInt(p.value(VWAVE)); return q;
+}
+void NachteuleProcessor::prepareToPlay(double sr, int block)
+{
+    engine.prepare(sr, voicing(*this));
+    now = preamp(*this); pre.prepare(sr); pre.set(now); fx.prepare(sr);
+    vol = juce::Decibels::decibelsToGain(value(VOL));
+    untilControls = 0;
+    std::fill(std::begin(down), std::end(down), 0);
+    L.assign((size_t)juce::jmax(block, 512), 0.0f); R = L;
+}
+/* every 32 samples: the knobs, gliding (no zipper noise) */
+void NachteuleProcessor::controls()
+{
+    const auto t = preamp(*this);
+    auto glide = [](float &a, float b) { a += (b - a) * 0.12f; };
+    glide(now.comp, t.comp); glide(now.drive, t.drive); glide(now.low, t.low); glide(now.mid, t.mid); glide(now.midHz, t.midHz); glide(now.high, t.high);
+    glide(now.panRate, t.panRate); glide(now.panDepth, t.panDepth); now.panWave = t.panWave;
+    pre.set(now); engine.setVoicing(voicing(*this));
+    ne::FxParams f; f.choRate = value(CRATE); f.choDepth = value(CDEPTH); f.choMix = value(CMIX); f.phRate = value(PRATE); f.phDepth = value(PDEPTH); f.phMix = value(PMIX);
+    f.dlTime = value(DTIME); f.dlFb = value(DFEED); f.dlMix = value(DMIX); fx.set(f);
+}
+void NachteuleProcessor::handle(const juce::MidiMessage &m)
+{
+    if (m.isNoteOn()) {
+        const int n = m.getNoteNumber();
+        int below = 0; for (int i = 0; i < n; i++) if (down[i] > 0) below = 1;
+        engine.noteOn(n, 0.12f + 0.88f * m.getFloatVelocity(), below && n < 56 ? 0.45f * juce::jmin(1.0f, (float)(56 - n) / 8.0f) : 0.0f);      /* CLEAR LOW: crowded low notes make room for the lowest */
+        down[n]++;
+    } else if (m.isNoteOff()) {
+        const int n = m.getNoteNumber(); down[n] = 0; engine.noteOff(n);
+    } else if (m.isSustainPedalOn()) engine.pedal(true);
+    else if (m.isSustainPedalOff()) engine.pedal(false);
+    else if (m.isAllNotesOff() || m.isAllSoundOff()) { engine.allOff(); std::fill(std::begin(down), std::end(down), 0); }
+}
+void NachteuleProcessor::render(float *l, float *r, int n)
+{
+    for (int i = 0; i < n; i++) {
+        if (--untilControls < 0) { controls(); untilControls = 31; }
+        pre.run(engine.process(), l[i], r[i]);
+        vol += (juce::Decibels::decibelsToGain(value(VOL), -30.0f) - vol) * 0.002f;
+        l[i] *= vol * 0.55f; r[i] *= vol * 0.55f;
+        fx.run(l[i], r[i]);
+    }
+}
+void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
+{
+    juce::ScopedNoDenormals nd;
+    const int n = buf.getNumSamples();
+    if ((int)L.size() < n) { L.assign((size_t)n, 0.0f); R = L; }
+    int pos = 0;
+    for (const auto meta : midi) {
+        const int at = juce::jlimit(0, n, meta.samplePosition);
+        if (at > pos) { render(L.data() + pos, R.data() + pos, at - pos); pos = at; }
+        const auto msg = meta.getMessage();
+        if (!midiLearn.handle(msg, *this)) handle(msg);
+    }
+    if (pos < n) render(L.data() + pos, R.data() + pos, n - pos);
+    if (buf.getNumChannels() >= 2) { buf.copyFrom(0, 0, L.data(), n); buf.copyFrom(1, 0, R.data(), n); }
+    else if (buf.getNumChannels() == 1) for (int i = 0; i < n; i++) buf.setSample(0, i, 0.5f * (L[(size_t)i] + R[(size_t)i]));
+    for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
+    for (int k = 0; k < ne::NK; k++) shown[k] = engine.level(k);
+}
+void NachteuleProcessor::setCurrentProgram(int index)
+{
+    if (index < 0 || index >= getNumPrograms()) return;
+    program = index;
+    float v[NPARAM]; for (int p = 0; p < NPARAM; p++) v[p] = DEF[p].def;
+    for (auto &s : presets()[(size_t)index].set) v[s.p] = s.v;
+    for (int p = 0; p < NPARAM; p++) if (p != VOL) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p]));
+}
+void NachteuleProcessor::getStateInformation(juce::MemoryBlock &dest)
+{
+    auto st = apvts.copyState();
+    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr);
+    midiLearn.save(st, *this);
+    if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
+}
+void NachteuleProcessor::setStateInformation(const void *data, int size)
+{
+    if (auto xml = getXmlFromBinary(data, size))
+        if (xml->hasTagName(apvts.state.getType())) {
+            auto t = juce::ValueTree::fromXml(*xml);
+            uiScale = (double)t.getProperty("uiScale", 0.0);
+            program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0));
+            midiLearn.load(t, *this); apvts.replaceState(t);
+        }
+}
+juce::AudioProcessorEditor *NachteuleProcessor::createEditor() { return new NachteuleEditor(*this); }
+juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new NachteuleProcessor(); }
