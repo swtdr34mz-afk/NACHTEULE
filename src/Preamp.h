@@ -26,4 +26,7 @@ public:
     ph+=p.panRate/fs; ph-=std::floor(ph); float w=p.panWave==0?(ph<.5?1.f:-1.f):p.panWave==1?(float)(2*ph-1):p.panWave==2?(float)(ph<.5?4*ph-1:3-4*ph):(float)std::sin(2*NE_PI*ph);
     pan+=(w-pan)*(float)std::min(1.0,2*NE_PI*std::max(60.f,p.panRate*4)/fs); float a=std::clamp(1+p.panCentre+p.panDepth*pan,0.f,2.f)*(float)(NE_PI/4),v=std::pow(10.f,p.vol/20)*1.41421f; L=y[0]*std::cos(a)*v;R=y[1]*std::sin(a)*v; }
 };
+// a tired power supply: a hard chord pulls the level down a little, then it blooms again. Slow enough never to bend a wave.
+class Sag{ double fs=48000; float a=0,b=0,amt=0,to=0; public: void prepare(double r){ fs=r; a=b=0; amt=to; } void set(float s){ to=s; }
+  void run(float&l,float&r){ amt+=(to-amt)*(float)(8/fs); if(amt<1e-4f){ a=b=0; return; } a+=(.5f*(l*l+r*r)-a)*(float)(1/(.015*fs)); const float e=std::sqrt(a); b+=(e-b)*(float)(1/((e>b?.045:.38)*fs)); const float g=(1+.16f*amt)/(1+2.2f*amt*b); l*=g; r*=g; } };
 }

@@ -11,21 +11,24 @@
 /* the parameters (their IDs never change after a release) */
 namespace nt {
 enum Param { VOICING, DISTANCE, HAMMER, BELL, DECAY, NOISE, SPREAD, COMP, DRIVE, LOW, MID, FREQ, HIGH,
-             VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, DTIME, DFEED, DMIX, RDECAY, RTONE, RMIX, CLEARLOW, VOL, NPARAM };
+             VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, DTIME, DFEED, DMIX, RDECAY, RTONE, RMIX, CLEARLOW, SAG, VOL, NPARAM };
+/* how the keys and the player's room are set up: not part of a sound */
+inline bool ofTheSound(int p) { return p != VOL && p != SAG; }
 struct Def { const char *id, *name; float lo, hi, def, mid; const char *unit; };       /* mid: the value at the knob's middle */
 inline const Def DEF[NPARAM] = {
     { "voicing", "VOICING", -1, 1, 0.57f, 0, "" }, { "distance", "DISTANCE", -1, 1, 0.57f, 0, "" }, { "hammer", "HAMMER", -1, 1, 0, 0, "" },
     { "bell", "BELL", 0, 2, 0, 1, "" }, { "decay", "DECAY", 0.3f, 2, 1.3f, 1, "x" }, { "noise", "NOISE", 0, 2, 1.5f, 1, "" }, { "spread", "SPREAD", 0, 1, 0.35f, 0.5f, "" },
-    { "comp", "COMP", 0, 1, 0, 0.5f, "" }, { "drive", "DRIVE", 0, 1, 0.76f, 0.5f, "" }, { "low", "LOW", -15, 15, 4, 0, "dB" }, { "mid", "MID", -15, 15, 11, 0, "dB" },
+    { "comp", "COMP", 0, 1, 0, 0.5f, "" }, { "drive", "DRIVE", 0, 1, 0, 0.5f, "" }, { "low", "LOW", -15, 15, 4, 0, "dB" }, { "mid", "MID", -15, 15, 11, 0, "dB" },
     { "freq", "FREQ", 100, 2000, 1400, 450, "Hz" }, { "high", "HIGH", -15, 15, 7, 0, "dB" },
     { "vrate", "RATE", 0.1f, 20, 1, 2, "Hz" }, { "vdepth", "DEPTH", 0, 1, 0.35f, 0.5f, "" }, { "vwave", "WAVE", 0, 3, 3, 1.5f, "" },
     { "crate", "RATE", 0.05f, 6, 0.45f, 0.8f, "Hz" }, { "cdepth", "DEPTH", 0, 1, 0.5f, 0.5f, "" }, { "cmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "dtime", "TIME", 0.06f, 0.8f, 0.38f, 0.3f, "s" }, { "dfeed", "FEEDBACK", 0, 0.95f, 0.35f, 0.475f, "" }, { "dmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "rdecay", "DECAY", 0.4f, 12, 2.4f, 2.4f, "sec" }, { "rtone", "TONE", 0, 1, 0.45f, 0.5f, "" }, { "rmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "clearlow", "CLEAR LOW", 0, 1, 1, 0.5f, "" },
+    { "sag", "SAG", 0, 3, 0, 1.5f, "" },
     { "vol", "VOLUME", -30, 12, 0, -6, "dB" } };
 inline const char *const GROUP[NPARAM] = { "tine", "tine", "tine", "tine", "tine", "tine", "output", "preamp", "preamp", "eq", "eq", "eq", "eq", "vibrato", "vibrato", "vibrato",
-    "chorus", "chorus", "chorus", "delay", "delay", "delay", "reverb", "reverb", "reverb", "tine", "output" };
+    "chorus", "chorus", "chorus", "delay", "delay", "delay", "reverb", "reverb", "reverb", "tine", "feel", "output" };
 /* sounds to learn from; whatever is not named stands on its start value */
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
@@ -89,6 +92,10 @@ private:
     std::atomic<float> shown[ne::SHOWN] {}, lamp[2] {};
     std::atomic<int> struck[ne::SHOWN] {}; std::atomic<bool> lifted[ne::SHOWN] {};
     juce::CriticalSection nameLock; juce::String user;
+    /* SAG: the hammer has weight, it arrives later the softer the key is played */
+    struct Move { int in = 0, note = 0; float speed = 0, cut = 0; bool on = false; };
+    void put(Move); void run(const Move &);
+    Move moves[256]; int waiting = 0, lag[128] {}; ne::Sag sag;
     int down[128] {}, untilControls = 0;
     std::vector<float> L, R;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NachteuleProcessor)

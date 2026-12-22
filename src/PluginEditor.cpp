@@ -31,7 +31,7 @@ void exact(juce::Graphics &g, const juce::Image &im, const juce::Component &c)
 }
 }
 
-Control::Control(Panel &p, int pr) : param(pr), wave(pr == VWAVE), lamp(pr == CLEARLOW), panel(p), shade(0.93f + 0.13f * (float)((pr * 37 + 11) % 26) / 25.0f)
+Control::Control(Panel &p, int pr) : param(pr), wave(pr == VWAVE), lamp(pr == CLEARLOW || pr == SAG), panel(p), shade(0.93f + 0.13f * (float)((pr * 37 + 11) % 26) / 25.0f)
 {
     setMouseCursor(lamp ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::UpDownResizeCursor);
     setTitle(juce::String(GROUP[pr]) + " " + DEF[pr].name);
@@ -40,6 +40,7 @@ bool Control::hitTest(int x, int y) { if (lamp) return getLocalBounds().contains
 juce::String Control::text() const
 {
     const float v = panel.proc.value(param); auto &d = DEF[param];
+    if (param == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
     if (lamp) return v > 0.5f ? "ON" : "OFF";
     if (param == VWAVE) { const char *n[] = { "SQUARE", "RAMP", "TRIANGLE", "SINE" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
     const juce::String u(d.unit);
@@ -54,8 +55,9 @@ void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue();
     if (lamp) {
-        drawn = n; const juce::Point<float> c(EYE[1] - (float)getX(), EYEY - (float)getY()); if (n > 0.5f) glowing(g, c, 0.85f); else { g.setColour(juce::Colours::black.withAlpha(0.45f)); g.fillEllipse(c.x - 10, c.y - 10, 20, 20); }
-        const juce::Rectangle<float> t(c.x + 17, c.y - 11, 30, 22); g.setColour(Colour(0xff080707).withAlpha(0.8f)); g.fillRoundedRectangle(t, 3); g.setColour(Colour(0xffd2cbbd).withAlpha(n > 0.5f ? 1.0f : 0.55f)); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(18).withExtraKerningFactor(0.08f)); g.drawText("CL", t, juce::Justification::centred, false);
+        const bool left = param == SAG; drawn = n; const juce::Point<float> c(EYE[left ? 0 : 1] - (float)getX(), EYEY - (float)getY());
+        if (n > 0.1f) glowing(g, c, left ? panel.light() : 0.85f); else { g.setColour(juce::Colours::black.withAlpha(0.45f)); g.fillEllipse(c.x - 10, c.y - 10, 20, 20); }
+        const juce::Rectangle<float> t(left ? c.x - 57 : c.x + 17, c.y - 11, left ? 40.0f : 30.0f, 22); g.setColour(Colour(0xff080707).withAlpha(0.8f)); g.fillRoundedRectangle(t, 3); g.setColour(Colour(0xffd2cbbd).withAlpha(n > 0.1f ? 1.0f : 0.55f)); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(18).withExtraKerningFactor(0.08f)); g.drawText(left ? "SAG" : "CL", t, juce::Justification::centred, false);
     }
     else if (!panel.knob.empty()) {
         if (!made.isValid() || std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) {      /* between two pictures of the turn: both, by their share */
@@ -77,7 +79,8 @@ void Control::mouseDown(const juce::MouseEvent &e)
     auto *p = panel.proc.param(param);
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
     start = p->getValue(); open = true; swtd::gestureBegin(p); panel.show(this);
-    if (lamp) p->setValueNotifyingHost(start > 0.5f ? 0.0f : 1.0f);
+    if (param == SAG) { const int v = (juce::roundToInt(start * 3) + 1) % 4; p->setValueNotifyingHost((float)v / 3.0f); winsize::keep("sag", v); }      /* it belongs to the keyboard: a new instance starts with it */
+    else if (lamp) p->setValueNotifyingHost(start > 0.5f ? 0.0f : 1.0f);
 }
 void Control::mouseDrag(const juce::MouseEvent &e)
 {
@@ -176,6 +179,7 @@ Panel::Panel(NachteuleProcessor &p) : proc(p), action(*this)
     auto add = [&](int pr, int x, int y) { auto *c = controls.add(new Control(*this, pr)); c->setBounds(x + 6 - KNOB / 2, y + 6 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); };
     for (int i = 0; i < 14; i++) add(rowA[i], 100 + 100 * i, YA);
     for (int i = 0; i < 12; i++) add(rowB[i], bx(i / 3, i % 3), YB);
+    { auto *c = controls.add(new Control(*this, SAG)); c->setBounds(516, 513, 94, 52); addAndMakeVisible(c); }
     { auto *c = controls.add(new Control(*this, CLEARLOW)); c->setBounds(890, 513, 84, 52); addAndMakeVisible(c); }
     kofi.setBounds(398, 525, 28, 28); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
@@ -217,8 +221,6 @@ void Panel::paint(juce::Graphics &g)
     arrow(PREV, -1); arrow(NEXT, 1);
     g.setColour(AMBER.withAlpha(0.8f)); g.setFont(juce::Font(juce::FontOptions(face)).withHeight(14).withExtraKerningFactor(0.06f)); g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false); g.drawRoundedRectangle(SAVE.toFloat().withSizeKeepingCentre(48, 20), 4, 1.0f);
     { juce::Graphics::ScopedSaveState s(g); juce::Path c; c.addRoundedRectangle(r, 4); g.reduceClipRegion(c); g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.10f), r.getX() + 60, r.getY(), juce::Colours::transparentWhite, r.getX() + 90, r.getBottom() + 6, false)); g.fillRect(r); }
-    /* the lamp left of the name follows the vibrato; the right one is CLEAR LOW */
-    glowing(g, { EYE[0], EYEY }, lit[0] < 0 ? 0.3f : lit[0]);
 }
 /* the row: the built-in sounds, then the player's own */
 void Panel::step(int d)
@@ -268,7 +270,8 @@ void Panel::tick(float dt)
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
     float loud = 0; for (int i = 0; i < ne::SHOWN; i++) loud = juce::jmax(loud, proc.level(i)); loud = juce::jmin(1.0f, std::pow(loud * 1.5f, 0.5f)); glow += (loud - glow) * juce::jmin(1.0f, dt * 9);
-    for (int i = 0; i < 1; i++) { eye[i] += (proc.eye(i) - eye[i]) * juce::jmin(1.0f, dt * 30); const float a = juce::jlimit(0.0f, 1.0f, 0.18f + (0.16f + 1.5f * glow) * eye[i]); if (std::abs(a - lit[i]) > 0.012f) { lit[i] = a; repaint(juce::Rectangle<float>(EYE[i] - 30, EYEY - 30, 60, 60).toNearestInt()); } }
+    eye[0] += (proc.eye(0) - eye[0]) * juce::jmin(1.0f, dt * 30); const float a = juce::jlimit(0.0f, 1.0f, 0.16f + 0.17f * proc.value(SAG) + 0.7f * glow * (eye[0] - 0.3f));      /* the left lamp: how much SAG, breathing with the vibrato */
+    if (std::abs(a - lampLight) > 0.012f) { lampLight = a; for (auto *c : controls) if (c->param == SAG) c->repaint(); }
 }
 void Panel::timerCallback()
 {

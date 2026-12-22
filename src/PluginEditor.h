@@ -9,7 +9,7 @@
 
 namespace nt_ui {
 class Panel;
-class Control : public juce::Component      /* a knob; WAVE has four places; CLEAR LOW is the lamp beside the name */
+class Control : public juce::Component      /* a knob; WAVE has four places; SAG and CLEAR LOW are the lamps beside the name */
 {
 public:
     Control(Panel &p, int param);
@@ -60,11 +60,11 @@ public:
     Action action;
     swtd::KofiButton kofi;
     juce::Image back, tag; std::vector<juce::Image> knob; double px = 0; int knobSize = 0;
-    juce::Typeface::Ptr face;
+    juce::Typeface::Ptr face; float light() const { return juce::jmax(0.0f, lampLight); }
 private:
     void timerCallback() override;
     void menu(); void done(bool keep);
-    juce::TextEditor entry; const Control *shown = nullptr; juce::String seen, note; double noteEnd = 0; float eye[2] { 0.5f, 0.5f }, lit[2] { -1, -1 }; double last = 0; float glow = 0;
+    juce::TextEditor entry; const Control *shown = nullptr; juce::String seen, note; double noteEnd = 0; float eye[2] { 0.5f, 0.5f }, lampLight = -1; double last = 0; float glow = 0;
 };
 }
 class NachteuleEditor : public juce::AudioProcessorEditor, private juce::Timer

@@ -28,4 +28,8 @@ inline void remember(double s)
     f.getParentDirectory().createDirectory();
     f.replaceWithText(juce::String(s, 4));
 }
+/* small settings that belong to the player's setup */
+inline juce::File setup(const juce::String &n) { return file().getSiblingFile(n + ".txt"); }
+inline int kept(const juce::String &n, int def) { auto f = setup(n); return f.existsAsFile() ? f.loadFileAsString().trim().getIntValue() : def; }
+inline void keep(const juce::String &n, int v) { auto f = setup(n); f.getParentDirectory().createDirectory(); f.replaceWithText(juce::String(v)); }
 } // namespace winsize
