@@ -91,7 +91,7 @@ target_link_libraries(Nachteule
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
+        $<$<NOT:$<PLATFORM_ID:Linux>>:juce::juce_recommended_lto_flags>      # (GCC 11's link-time optimiser crashes on this plugin)
         juce::juce_recommended_warning_flags)
 
 # the panel as a picture and the plugin's tests, without a DAW
@@ -118,3 +118,6 @@ if(NE_TOOLS)
     find_package(Threads REQUIRED)
     target_link_libraries(ne_engine_test PRIVATE Threads::Threads)
 endif()
+
+# the plugin standard's checks, the same for all plugins (common/tools): -DSWTD_STANDARD=ON, target StandardTest
+include(common/tools/standard.cmake)
