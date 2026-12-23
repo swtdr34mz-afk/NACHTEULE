@@ -20,6 +20,9 @@ int main(int argc, char **argv)
         p.setCurrentProgram(2); ok(p.value(nt::SAG) == 3, "a sound does not change SAG"); const float k = (run(2, off), run(1.5, chord)); ok(k > 0.05f && k < 0.72f, "SAG heavy, peak " + juce::String(k, 3)); p.setCurrentProgram(0); run(0.5, off); p.prepareToPlay(48000, 256); }
     { const auto old = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("NACHTEULE").getChildFile("Presets"); old.createDirectory(); old.getChildFile("MOVED TEST.nachteule").replaceWithText("<NACHTEULE drive=\"0.42\"/>");
       ok(userpresets::names().contains("MOVED TEST") && !old.exists() && userpresets::load(p, "MOVED TEST") && std::abs(p.value(nt::DRIVE) - 0.42f) < 0.001f, "sounds from the listening versions move along"); userpresets::file("MOVED TEST").deleteFile(); p.setCurrentProgram(0); }
+    { /* a host that sends more than it announced; the same notes in one big block or in small ones */
+        auto take = [&](int block) { p.prepareToPlay(48000, 512); std::vector<float> o; juce::AudioBuffer<float> b(2, block); juce::MidiBuffer m(chord); for (int i = 0; i < 12288; i += block) { p.processBlock(b, m); m.clear(); o.insert(o.end(), b.getReadPointer(0), b.getReadPointer(0) + block); } return o; };
+        p.param(nt::VDEPTH)->setValueNotifyingHost(0.0f); take(256); const auto a = take(256), c = take(4096); double d = 0, s = 0; for (size_t i = 0; i < a.size(); i++) { d += std::pow(a[i] - c[i], 2); s += a[i] * a[i]; } ok(s > 0 && d < s * 1e-4, "a block larger than announced"); p.setCurrentProgram(0); p.prepareToPlay(48000, 256); }
     { /* the player's own sounds */
         const juce::String t = "TEST " + juce::String::toHexString(juce::Random::getSystemRandom().nextInt()); auto *d = p.param(nt::DRIVE); d->setValueNotifyingHost(0.31f); const auto n = userpresets::save(p, t, {}); ok(n == t.toUpperCase(), "own sound saved"); ok(p.userName() == n && userpresets::names().contains(n), "own sound in the list");
         const auto n2 = userpresets::save(p, t, {}); ok(n2 == n + " 2", "a second one with this name replaces nothing"); d->setValueNotifyingHost(0.9f); p.setCurrentProgram(1); ok(p.userName().isEmpty(), "a built-in sound clears the name");
@@ -48,6 +51,7 @@ int main(int argc, char **argv)
     { int diff = 0; for (int y = 50; y < 470; y += 3) for (int x = 60; x < 1440; x += 3) if (std::abs(rest.getPixelAt(x, y).getBrightness() - end.getPixelAt(x, y).getBrightness()) > 0.02f) diff++; ok(diff == 0, "the picture is back at rest (" + juce::String(diff) + ")"); }
     p.param(nt::CLEARLOW)->setValueNotifyingHost(0.0f); p.param(nt::SAG)->setValueNotifyingHost(1.0f); play({}, 0.05); pa.askName(); shot("name");
     pa.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), { 700.0f, 940.0f }, {}, 0, 0, 0, 0, 0, &pa, &pa, {}, { 700.0f, 940.0f }, {}, 1, false));
+    p.setUserName("MY RAINY SUNDAY BALLAD 2"); play({}, 0.05); shot("long"); p.setCurrentProgram(0);
     for (int w : { 750, 2250 }) { e->setSize(w, w * 960 / 1500); ed.sharp(); play({}, 0.05); shot("w" + juce::String(w)); }
     std::cout << (bad ? "FAILED\n" : "all good\n"); return bad;
 }

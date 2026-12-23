@@ -28,6 +28,7 @@ public:
     const int param; const bool wave, lamp;
     float drawn = -1;
 private:
+    void wear(int size);
     Panel &panel; float start = 0; bool open = false; const float shade; juce::Image made; int madeFor = 0;
 };
 class Action : public juce::Component       /* the 73 keys' mechanics */

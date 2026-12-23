@@ -120,17 +120,20 @@ void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiB
 {
     juce::ScopedNoDenormals nd;
     const int n = buf.getNumSamples();
-    if ((int)L.size() < n) { L.assign((size_t)n, 0.0f); R = L; }
+    if (L.empty()) return;
+    /* in pieces of the buffer's size: a host may send more than it announced, and nothing is allocated here */
+    auto out = [&](int from, int to) { while (from < to) { const int c = juce::jmin(to - from, (int)L.size()); render(L.data(), R.data(), c);
+        if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); }
+        else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, 0.5f * (L[(size_t)i] + R[(size_t)i]));
+        from += c; } };
     int pos = 0;
     for (const auto meta : midi) {
         const int at = juce::jlimit(0, n, meta.samplePosition);
-        if (at > pos) { render(L.data() + pos, R.data() + pos, at - pos); pos = at; }
+        if (at > pos) { out(pos, at); pos = at; }
         const auto msg = meta.getMessage();
         if (!midiLearn.handle(msg, *this)) handle(msg);
     }
-    if (pos < n) render(L.data() + pos, R.data() + pos, n - pos);
-    if (buf.getNumChannels() >= 2) { buf.copyFrom(0, 0, L.data(), n); buf.copyFrom(1, 0, R.data(), n); }
-    else if (buf.getNumChannels() == 1) for (int i = 0; i < n; i++) buf.setSample(0, i, 0.5f * (L[(size_t)i] + R[(size_t)i]));
+    if (pos < n) out(pos, n);
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
     float lv[ne::SHOWN] {}; bool up[ne::SHOWN] {};      /* the panel shows 73 keys; what lies outside moves the outermost */
     for (int k = 0; k < ne::NK; k++) { const int i = juce::jlimit(0, ne::SHOWN - 1, k - ne::E1); lv[i] = juce::jmax(lv[i], engine.level(k)); up[i] |= engine.open(k); }

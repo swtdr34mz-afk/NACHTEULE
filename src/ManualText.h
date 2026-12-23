@@ -43,7 +43,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "LOW", "The body, around 75 Hz." },
     { 'R', "MID", "Up or down around the frequency FREQ sets." },
     { 'R', "FREQ", "Where MID works, 100 Hz to 2 kHz." },
-    { 'R', "HIGH", "Air and edge, from 3 kHz." },
+    { 'R', "HIGH", "Bite and edge, around 3 kHz." },
     { 'S', "Vibrato", "" },
     { 'P', "The famous one: the sound wanders from left to right.", "" },
     { 'R', "VIBRATO RATE", "How fast it wanders." },
@@ -93,7 +93,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "Voices", "As many as there are keys" },
     { 'R', "Method", "Hammer, tine and pickup are calculated for every key at four times the sample rate. No samples" },
     { 'R', "Order", "Pickup, COMP, DRIVE, EQUALIZER, VIBRATO, CHORUS, DELAY, REVERB, a soft guard at -3 dB" },
-    { 'R', "CPU", "Nothing when nothing sounds" },
+    { 'R', "CPU", "Next to nothing when nothing sounds" },
     { 'P', "NACHTEULE by swtdr34mz. Unofficial and independent - not affiliated with Rhodes Music Group; Rhodes is their trademark.", "" },
     { 0, nullptr, nullptr }
 };
