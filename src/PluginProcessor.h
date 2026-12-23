@@ -13,6 +13,7 @@ namespace nt {
 enum Param { VOICING, DISTANCE, HAMMER, BELL, DECAY, NOISE, SPREAD, COMP, DRIVE, LOW, MID, FREQ, HIGH,
              VRATE, VDEPTH, VWAVE, CRATE, CDEPTH, CMIX, DTIME, DFEED, DMIX, RDECAY, RTONE, RMIX, CLEARLOW, SAG, VOL, NPARAM };
 /* how the keys and the player's room are set up: not part of a sound */
+juce::String shownAs(int param, float value);      /* a value as the display and the host show it */
 inline bool ofTheSound(int p) { return p != VOL && p != SAG; }
 struct Def { const char *id, *name; float lo, hi, def, mid; const char *unit; };       /* mid: the value at the knob's middle */
 inline const Def DEF[NPARAM] = {

@@ -5,6 +5,20 @@
 #include "PluginEditor.h"
 using namespace nt;
 
+juce::String nt::shownAs(int param, float v)
+{
+    auto &d = DEF[param];
+    if (param == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
+    if (param == CLEARLOW) return v > 0.5f ? "ON" : "OFF";
+    if (param == VWAVE) { const char *n[] = { "SQUARE", "RAMP", "TRIANGLE", "SINE" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
+    const juce::String u(d.unit);
+    if (u == "dB") return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB";
+    if (u == "Hz") return (v < 10 ? juce::String(v, 2) : juce::String(juce::roundToInt(v))) + " Hz";
+    if (u == "s") return juce::String(juce::roundToInt(v * 1000)) + " ms";
+    if (u == "sec") return juce::String(v, 1) + " s";
+    if (u == "x") return juce::String(v, 2) + " x";
+    const int pc = juce::roundToInt(v * 100); return (d.lo < 0 && pc > 0 ? "+" : "") + juce::String(pc);
+}
 juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
@@ -13,10 +27,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
         const juce::ParameterID id { d.id, 1 };
         const juce::String name = juce::String(GROUP[p]) + " " + juce::String(d.name).toLowerCase();
         if (p == SAG) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "off", "light", "medium", "heavy" }, 3)); continue; }
+        if (p == CLEARLOW) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "off", "on" }, 1)); continue; }
         if (p == VWAVE) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "square", "ramp", "triangle", "sine" }, 3)); continue; }
         juce::NormalisableRange<float> r(d.lo, d.hi);
         r.setSkewForCentre(d.mid);
-        l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes().withLabel(d.unit)));
+        l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes()
+            .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
+            .withValueFromStringFunction([p](const juce::String &t) { const float v = t.getFloatValue(); const juce::String u(DEF[p].unit); return u == "s" ? v * 0.001f : u.isEmpty() ? v * 0.01f : v; })));
     }
     return l;
 }

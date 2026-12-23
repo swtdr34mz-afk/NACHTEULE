@@ -6,6 +6,8 @@
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
+#include "SwtdHelp.h"
+#include "SwtdWelcome.h"
 
 namespace nt_ui {
 class Panel;
@@ -42,6 +44,13 @@ private:
     void draw(int from, int to);
     Panel &panel; Key key[ne::SHOWN]; pics::Rgb state[STATES]; juce::Image out; bool first = true;
 };
+/* the ? in the instrument's own light */
+class Help : public swtd::HelpButton
+{
+public:
+    using swtd::HelpButton::HelpButton;
+    void paint(juce::Graphics &) override;
+};
 class Panel : public juce::Component, private juce::Timer
 {
 public:
@@ -51,6 +60,7 @@ public:
     void mouseDown(const juce::MouseEvent &) override;
     void step(int dir);
     void askName();
+    juce::String at(juce::Point<int>) const;      /* what the display shows there, for the tooltips */
     juce::String soundName() const { const auto u = proc.userName(); return u.isNotEmpty() ? u : proc.getProgramName(proc.program); }
     void fit(double scale);                 /* the pictures for this many pixels per unit */
     void show(const Control *c) { shown = c; repaint(1056, 516, 358, 46); }
@@ -59,6 +69,7 @@ public:
     juce::OwnedArray<Control> controls;
     Action action;
     swtd::KofiButton kofi;
+    Help help { "nachteule" };
     juce::Image back, tag; std::vector<juce::Image> knob; double px = 0; int knobSize = 0;
     juce::Typeface::Ptr face; float light() const { return juce::jmax(0.0f, lampLight); }
 private:
@@ -78,6 +89,7 @@ public:
     nt_ui::Panel panel;
 private:
     void timerCallback() override;
+    std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     NachteuleProcessor &proc; bool ready = false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NachteuleEditor)

@@ -1,4 +1,8 @@
 # Changes
 
 ## Unreleased
-- [major] First version: an electromechanical piano, everything calculated, no samples. Hammers, 73 steel tines and magnetic pickups.
+- [major] First version: an electric piano in the spirit of the Rhodes MK8. 88 hammers, steel tines and magnetic pickups, calculated while you play, no samples.
+- The lid is open: hammers, tines and dampers move with every note.
+- SAG: keys with weight. Soft notes arrive a little later, hard chords pull the level down and it blooms again.
+- Voicing, distance, hammer, bell, decay and mechanical noise of the instrument, a preamp with compressor and drive, a three-band EQ, stereo vibrato, chorus, delay and reverb.
+- SPREAD gives every tine its own place in stereo, half pedal, your own sounds with SAVE, a manual behind the ?.

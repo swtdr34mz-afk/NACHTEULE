@@ -4,6 +4,8 @@
 #include "SwtdGesture.h"
 #include "WindowSize.h"
 #include "UserPresets.h"
+#include "TipsText.h"
+#include "ManualText.h"
 using namespace nt_ui; using namespace nt; using juce::Colour;
 
 /* the layout is that of tools/design/front.py */
@@ -37,20 +39,7 @@ Control::Control(Panel &p, int pr) : param(pr), wave(pr == VWAVE), lamp(pr == CL
     setTitle(juce::String(GROUP[pr]) + " " + DEF[pr].name);
 }
 bool Control::hitTest(int x, int y) { if (lamp) return getLocalBounds().contains(x, y); const float c = (float)getWidth() * 0.5f - 6.0f; return juce::Point<float>((float)x, (float)y).getDistanceFrom({ c, c }) < 42.0f; }
-juce::String Control::text() const
-{
-    const float v = panel.proc.value(param); auto &d = DEF[param];
-    if (param == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
-    if (lamp) return v > 0.5f ? "ON" : "OFF";
-    if (param == VWAVE) { const char *n[] = { "SQUARE", "RAMP", "TRIANGLE", "SINE" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
-    const juce::String u(d.unit);
-    if (u == "dB") return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB";
-    if (u == "Hz") return juce::String(v, v < 10 ? 2 : 0) + " Hz";
-    if (u == "s") return juce::String(juce::roundToInt(v * 1000)) + " ms";
-    if (u == "sec") return juce::String(v, 1) + " s";
-    if (u == "x") return juce::String(v, 2) + " x";
-    const int pc = juce::roundToInt(v * 100); return (d.lo < 0 && pc > 0 ? "+" : "") + juce::String(pc);
-}
+juce::String Control::text() const { return shownAs(param, panel.proc.value(param)); }
 void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue();
@@ -78,6 +67,7 @@ void Control::mouseDown(const juce::MouseEvent &e)
 {
     auto *p = panel.proc.param(param);
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
+    if (e.mods.isCommandDown()) return;      /* (typing a value: swtd::ValueEntry) */
     start = p->getValue(); open = true; swtd::gestureBegin(p); panel.show(this);
     if (param == SAG) { const int v = (juce::roundToInt(start * 3) + 1) % 4; p->setValueNotifyingHost((float)v / 3.0f); winsize::keep("touch", v); }      /* it belongs to the keyboard: a new instance starts with it */
     else if (lamp) p->setValueNotifyingHost(start > 0.5f ? 0.0f : 1.0f);
@@ -181,7 +171,8 @@ Panel::Panel(NachteuleProcessor &p) : proc(p), action(*this)
     for (int i = 0; i < 12; i++) add(rowB[i], bx(i / 3, i % 3), YB);
     { auto *c = controls.add(new Control(*this, SAG)); c->setBounds(516, 513, 94, 52); addAndMakeVisible(c); }
     { auto *c = controls.add(new Control(*this, CLEARLOW)); c->setBounds(890, 513, 84, 52); addAndMakeVisible(c); }
-    kofi.setBounds(398, 525, 28, 28); addAndMakeVisible(kofi);
+    help.withManual(kManual, "NACHTEULE"); help.setBounds(360, 525, 28, 28); addAndMakeVisible(help);
+    kofi.setBounds(400, 525, 28, 28); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
     entry.setBounds(NAME.reduced(2, 3)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(21)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff1c1108)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, Colour(0xffffc271)); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white); entry.setColour(juce::CaretComponent::caretColourId, AMBER);
@@ -210,6 +201,7 @@ void Panel::fit(double s)
 void Panel::paint(juce::Graphics &g)
 {
     if (back.isValid()) g.drawImage(back, getLocalBounds().toFloat()); else g.fillAll(juce::Colour(0xff0b0a0a));
+    { const juce::Rectangle<float> m(91, 522, 348, 34); g.setGradientFill(juce::ColourGradient(Colour(0xff131110), m.getCentreX(), m.getCentreY(), Colour(0xff080707), m.getX(), m.getY(), true)); g.fillRoundedRectangle(m, 4); }
     if (tag.isValid()) { g.setOpacity(0.86f); g.drawImage(tag, juce::Rectangle<float>(104, 525, 236, 28), juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid); }
     /* the display: amber behind glass */
     const auto r = DISPLAY.toFloat(); g.setGradientFill(juce::ColourGradient(Colour(0xff160d05), r.getCentreX(), r.getCentreY(), Colour(0xff080504), r.getX(), r.getY(), true)); g.fillRoundedRectangle(r, 4);
@@ -254,6 +246,7 @@ void Panel::menu()
         else if (r == OPEN) { userpresets::folder().createDirectory(); userpresets::folder().startAsProcess(); }
     });
 }
+juce::String Panel::at(juce::Point<int> p) const { return SAVE.contains(p) ? "SAVE" : NAME.contains(p) ? "THE DISPLAY" : ""; }
 void Panel::mouseDown(const juce::MouseEvent &e)
 {
     const auto at = e.getPosition();
@@ -262,6 +255,12 @@ void Panel::mouseDown(const juce::MouseEvent &e)
     else if (NEXT.contains(at)) step(1);
     else if (DISPLAY.contains(at)) menu();
     else done(false);
+}
+void Help::paint(juce::Graphics &g)
+{
+    const auto c = getLocalBounds().toFloat().reduced(1); const bool over = isMouseOver();
+    g.setColour(Colour(0xff0b1012).withAlpha(over ? 1.0f : 0.85f)); g.fillEllipse(c); g.setColour(Colour(0xffffb627).withAlpha(over ? 1.0f : 0.8f)); g.drawEllipse(c.reduced(0.6f), 1.2f);
+    g.setFont(juce::Font(juce::FontOptions(c.getWidth() * 0.68f, juce::Font::bold))); g.drawText("?", c.translated(0, -0.3f), juce::Justification::centred);
 }
 void Panel::tick(float dt)
 {
@@ -288,6 +287,17 @@ NachteuleEditor::NachteuleEditor(NachteuleProcessor &p) : AudioProcessorEditor(p
     if (s <= 0.1) s = 0.8;
     s = juce::jlimit(0.4, 2.0, s);
     setSize(juce::roundToInt(Panel::W * s), juce::roundToInt(Panel::H * s)); ready = true; sharp();
+    tips = std::make_unique<swtd::Tips>(this, "nachteule", kTips);
+    tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
+        swtd::Found f; if (auto *k = dynamic_cast<Control *>(&c)) { const juce::String g(GROUP[k->param]); f.param = proc.param(k->param); f.label = DEF[k->param].name; if (g == "vibrato" || g == "chorus" || g == "delay" || g == "reverb") if (k->param != VWAVE) f.label = g.toUpperCase() + " " + f.label; }
+        else if (&c == &panel) f.label = panel.at(at);
+        return f; });
+    values = std::make_unique<swtd::ValueEntry>(this, *tips);
+    welcome::firstRun("NACHTEULE", false);
+    if (welcome::pending("NACHTEULE")) {
+        welcome::Card::Info i; i.plugin = "NACHTEULE"; i.title = "Nachteule"; i.signature = { "VELVET", "NEON FOG", "NIGHT SHIFT" }; i.glow = Colour(0xffffa53c);
+        card = std::make_unique<welcome::Card>(i); card->onClose = [me = juce::Component::SafePointer<NachteuleEditor>(this)] { if (me != nullptr) me->card.reset(); }; addAndMakeVisible(*card); card->setBounds(getLocalBounds());
+    }
 }
 NachteuleEditor::~NachteuleEditor() { stopTimer(); if (proc.uiScale > 0.1) winsize::remember(proc.uiScale); }
 double NachteuleEditor::wanted() const
@@ -298,6 +308,6 @@ double NachteuleEditor::wanted() const
 void NachteuleEditor::timerCallback() { panel.fit(wanted()); startTimer(700); }      /* also when the window moves to a screen with other pixels */
 void NachteuleEditor::resized()
 {
-    const float s = (float)getWidth() / (float)Panel::W; panel.setTransform(juce::AffineTransform::scale(s)); panel.setTopLeftPosition(0, 0);
+    const float s = (float)getWidth() / (float)Panel::W; panel.setTransform(juce::AffineTransform::scale(s)); panel.setTopLeftPosition(0, 0); if (card != nullptr) card->setBounds(getLocalBounds());
     if (ready) { proc.uiScale = s; startTimer(160); }       /* while it is drawn larger the pictures only stretch */
 }

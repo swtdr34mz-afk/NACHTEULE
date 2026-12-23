@@ -1,11 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (NACHTEULE) */
-/* The player's own sounds: one small file each, in the user's application data folder (they stay through every update). VOLUME and SAG are not part of a sound. */
+/* The player's own sounds: one small file each, in Documents/swtdr34mz/NACHTEULE/Presets (they stay through every update). VOLUME and SAG are not part of a sound. */
 #pragma once
 #include "PluginProcessor.h"
+#include "SwtdFolder.h"
 
 namespace userpresets {
-inline juce::File folder() { return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("NACHTEULE").getChildFile("Presets"); }
+inline juce::File folder()
+{
+    const juce::File now = swtd::folder::of("NACHTEULE").getChildFile("Presets"), old = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("NACHTEULE").getChildFile("Presets");
+    if (old.isDirectory() && now.createDirectory()) {      /* the listening versions kept them elsewhere: they move, once, and replace nothing */
+        for (auto &f : old.findChildFiles(juce::File::findFiles, false, "*.nachteule")) { const auto to = now.getChildFile(f.getFileName()); if (!to.exists()) f.moveFileTo(to); else if (to.hasIdenticalContentTo(f)) f.deleteFile(); }
+        if (old.getNumberOfChildFiles(juce::File::findFiles) == 0) old.deleteFile();
+    }
+    return now;
+}
 inline juce::File file(const juce::String &name) { return folder().getChildFile(name + ".nachteule"); }
 inline juce::StringArray names()
 {
