@@ -79,7 +79,12 @@ jobs:
           cmake --build build-tools --target ne_engine_test ne_render
           mkdir -p shots demos
           build-tools/ne_engine_test
-          xvfb-run -a build-tools/ne_render_artefacts/Release/ne_render shots/panel.png
+          xvfb-run -a build-tools/ne_render_artefacts/Release/ne_render shots
+      - name: the plugin standard's checks
+        run: |
+          cmake -B build-std -G Ninja -DCMAKE_BUILD_TYPE=Release -DSWTD_STANDARD=ON -DNE_FORMATS=VST3
+          cmake --build build-std --target StandardTest
+          HOME=$(mktemp -d) xvfb-run -a $(find build-std -name StandardTest -type f | head -1)
       - uses: actions/upload-artifact@v4
         with:
           name: NACHTEULE-panel
