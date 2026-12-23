@@ -18,7 +18,7 @@ inline bool ofTheSound(int p) { return p != VOL && p != SAG; }
 struct Def { const char *id, *name; float lo, hi, def, mid; const char *unit; };       /* mid: the value at the knob's middle */
 inline const Def DEF[NPARAM] = {
     { "voicing", "VOICING", -1, 1, 0.57f, 0, "" }, { "distance", "DISTANCE", -1, 1, 0.57f, 0, "" }, { "hammer", "HAMMER", -1, 1, 0, 0, "" },
-    { "bell", "BELL", 0, 2, 0, 1, "" }, { "decay", "DECAY", 0.3f, 2, 1.3f, 1, "x" }, { "noise", "NOISE", 0, 2, 1.5f, 1, "" }, { "spread", "SPREAD", 0, 1, 0.35f, 0.5f, "" },
+    { "bell", "BELL", 0, 2, 0, 1, "" }, { "decay", "DECAY", 0.3f, 2, 1.3f, 1, "x" }, { "noise", "NOISE", 0, 2, 1, 1, "" }, { "spread", "SPREAD", 0, 1, 0.35f, 0.5f, "" },
     { "comp", "COMP", 0, 1, 0, 0.5f, "" }, { "drive", "DRIVE", 0, 1, 0, 0.5f, "" }, { "low", "LOW", -15, 15, 4, 0, "dB" }, { "mid", "MID", -15, 15, 11, 0, "dB" },
     { "freq", "FREQ", 100, 2000, 1400, 450, "Hz" }, { "high", "HIGH", -15, 15, 7, 0, "dB" },
     { "vrate", "RATE", 0.1f, 20, 1, 2, "Hz" }, { "vdepth", "DEPTH", 0, 1, 0.35f, 0.5f, "" }, { "vwave", "WAVE", 0, 3, 3, 1.5f, "" },
@@ -37,8 +37,8 @@ inline const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> p {
         { "INIT", {} },
-        { "VELVET", { { SPREAD, 0.45f }, { VOICING, -0.1f }, { DISTANCE, 0.2f }, { HAMMER, -0.4f }, { DECAY, 1.2f }, { NOISE, 1 }, { COMP, 0.25f }, { DRIVE, 0.1f }, { LOW, 4 }, { MID, 4 }, { FREQ, 600 }, { HIGH, -3 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f }, { RMIX, 0.14f }, { RDECAY, 1.8f } } },
-        { "NEON FOG", { { SPREAD, 0.8f }, { VOICING, 0.3f }, { DISTANCE, 0.2f }, { HAMMER, -0.5f }, { DECAY, 1.8f }, { NOISE, 0.8f }, { BELL, 0.25f }, { DRIVE, 0.08f }, { LOW, 1 }, { MID, 3 }, { FREQ, 900 }, { HIGH, -3 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.5f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { RMIX, 0.5f }, { RDECAY, 6 }, { RTONE, 0.4f }, { DMIX, 0.28f }, { DTIME, 0.52f }, { DFEED, 0.5f } } },
+        { "VELVET", { { SPREAD, 0.45f }, { VOICING, -0.1f }, { DISTANCE, 0.2f }, { HAMMER, -0.4f }, { DECAY, 1.2f }, { NOISE, 0.8f }, { COMP, 0.25f }, { DRIVE, 0.1f }, { LOW, 4 }, { MID, 4 }, { FREQ, 600 }, { HIGH, -3 }, { VRATE, 0.6f }, { VDEPTH, 0.45f }, { CMIX, 0.3f }, { CRATE, 0.3f }, { RMIX, 0.14f }, { RDECAY, 1.8f } } },
+        { "NEON FOG", { { SPREAD, 0.8f }, { VOICING, 0.3f }, { DISTANCE, 0.2f }, { HAMMER, -0.5f }, { DECAY, 1.55f }, { NOISE, 0.68f }, { BELL, 0.25f }, { DRIVE, 0.08f }, { LOW, 1 }, { MID, 3 }, { FREQ, 900 }, { HIGH, -3 }, { VRATE, 0.18f }, { VDEPTH, 0.6f }, { CMIX, 0.5f }, { CRATE, 0.22f }, { CDEPTH, 0.7f }, { RMIX, 0.5f }, { RDECAY, 6 }, { RTONE, 0.4f }, { DMIX, 0.28f }, { DTIME, 0.52f }, { DFEED, 0.5f } } },
         { "NIGHT SHIFT", { { SPREAD, 0.81f }, { DRIVE, 0.49f }, { FREQ, 800 }, { HIGH, 0 }, { CMIX, 0.37f }, { RDECAY, 6.4f }, { RMIX, 0.45f } } } };
     return p;
 }
