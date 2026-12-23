@@ -12,7 +12,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
         auto &d = DEF[p];
         const juce::ParameterID id { d.id, 1 };
         const juce::String name = juce::String(GROUP[p]) + " " + juce::String(d.name).toLowerCase();
-        if (p == SAG) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "off", "light", "medium", "heavy" }, 0)); continue; }
+        if (p == SAG) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "off", "light", "medium", "heavy" }, 3)); continue; }
         if (p == VWAVE) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "square", "ramp", "triangle", "sine" }, 3)); continue; }
         juce::NormalisableRange<float> r(d.lo, d.hi);
         r.setSkewForCentre(d.mid);
@@ -24,7 +24,7 @@ NachteuleProcessor::NachteuleProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "NACHTEULE", layout())
 {
     for (int p = 0; p < NPARAM; p++) { params[p] = apvts.getParameter(DEF[p].id); raw[p] = apvts.getRawParameterValue(DEF[p].id); }
-    if (const int k = juce::jlimit(0, 3, winsize::kept("sag", 0))) params[SAG]->setValueNotifyingHost((float)k / 3.0f);
+    if (const int k = juce::jlimit(0, 3, winsize::kept("touch", 3)); k != 3) params[SAG]->setValueNotifyingHost((float)k / 3.0f);
 }
 bool NachteuleProcessor::isBusesLayoutSupported(const BusesLayout &l) const
 {

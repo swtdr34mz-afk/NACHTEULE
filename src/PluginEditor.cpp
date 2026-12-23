@@ -79,7 +79,7 @@ void Control::mouseDown(const juce::MouseEvent &e)
     auto *p = panel.proc.param(param);
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
     start = p->getValue(); open = true; swtd::gestureBegin(p); panel.show(this);
-    if (param == SAG) { const int v = (juce::roundToInt(start * 3) + 1) % 4; p->setValueNotifyingHost((float)v / 3.0f); winsize::keep("sag", v); }      /* it belongs to the keyboard: a new instance starts with it */
+    if (param == SAG) { const int v = (juce::roundToInt(start * 3) + 1) % 4; p->setValueNotifyingHost((float)v / 3.0f); winsize::keep("touch", v); }      /* it belongs to the keyboard: a new instance starts with it */
     else if (lamp) p->setValueNotifyingHost(start > 0.5f ? 0.0f : 1.0f);
 }
 void Control::mouseDrag(const juce::MouseEvent &e)

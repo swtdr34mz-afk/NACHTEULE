@@ -25,7 +25,7 @@ inline const Def DEF[NPARAM] = {
     { "dtime", "TIME", 0.06f, 0.8f, 0.38f, 0.3f, "s" }, { "dfeed", "FEEDBACK", 0, 0.95f, 0.35f, 0.475f, "" }, { "dmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "rdecay", "DECAY", 0.4f, 12, 2.4f, 2.4f, "sec" }, { "rtone", "TONE", 0, 1, 0.45f, 0.5f, "" }, { "rmix", "MIX", 0, 1, 0, 0.5f, "" },
     { "clearlow", "CLEAR LOW", 0, 1, 1, 0.5f, "" },
-    { "sag", "SAG", 0, 3, 0, 1.5f, "" },
+    { "sag", "SAG", 0, 3, 3, 1.5f, "" },
     { "vol", "VOLUME", -30, 12, 0, -6, "dB" } };
 inline const char *const GROUP[NPARAM] = { "tine", "tine", "tine", "tine", "tine", "tine", "output", "preamp", "preamp", "eq", "eq", "eq", "eq", "vibrato", "vibrato", "vibrato",
     "chorus", "chorus", "chorus", "delay", "delay", "delay", "reverb", "reverb", "reverb", "tine", "feel", "output" };

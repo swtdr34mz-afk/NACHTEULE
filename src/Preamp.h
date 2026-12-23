@@ -28,5 +28,5 @@ public:
 };
 // a tired power supply: a hard chord pulls the level down a little, then it blooms again. Slow enough never to bend a wave.
 class Sag{ double fs=48000; float a=0,b=0,amt=0,to=0; public: void prepare(double r){ fs=r; a=b=0; amt=to; } void set(float s){ to=s; }
-  void run(float&l,float&r){ amt+=(to-amt)*(float)(8/fs); if(amt<1e-4f){ a=b=0; return; } a+=(.5f*(l*l+r*r)-a)*(float)(1/(.015*fs)); const float e=std::sqrt(a); b+=(e-b)*(float)(1/((e>b?.045:.38)*fs)); const float g=(1+.16f*amt)/(1+2.2f*amt*b); l*=g; r*=g; } };
+  void run(float&l,float&r){ amt+=(to-amt)*(float)(8/fs); if(amt<1e-4f){ a=b=0; return; } a+=(.5f*(l*l+r*r)-a)*(float)(1/(.015*fs)); const float e=std::sqrt(a); b+=(e-b)*(float)(1/((e>b?.045:.38)*fs)); const float g=(1+.55f*amt)/(1+2.2f*amt*b); l*=g; r*=g; } };
 }
