@@ -1,7 +1,7 @@
 # HANDOFF – NACHTEULE
 
-**Stand 23.12.2026:** Klang, Spielgefühl, Oberfläche abgenommen. Branch `test/first-sound`, PR #1 mit `hold`. Welcome-Karte, ?-Knopf, Manual (offline + online), Tooltips, Icon sind drin.
-**Nächster Schritt:** Freigabe zum Release (Label `hold` weg → 1.0 kommt von selbst). Danach Homepage-PR (Karte, Bild, Manual) mergen und prüfen, dass Release, Karte, P0RT4L und Discord-Post da sind.
+**Stand 23.12.2026:** Version 1.0 ist veröffentlicht (Windows, macOS, Linux), dazu Homepage-Karte, Manual, P0RT4L und Discord-Post.
+**Nächster Schritt:** nichts Festes, Rückmeldungen abwarten. Änderungen auf neuem Branch von `main`, Notizen unter `## Unreleased`. Nicht von Hand in FL Studio, Cubase oder auf einem echten Mac geprüft (nur automatische Tests).
 
 **Entschieden**
 - Name „Rhodes“ nie im Plugin (Marke), nur „in the spirit of“ auf Karte/Manual. Keine Samples, keine Röhre, kein Lautsprecher.
