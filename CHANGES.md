@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.2
 - The high keys are softer: from C5 up they no longer jump out louder than the warm middle.
 
 ## 1.1
