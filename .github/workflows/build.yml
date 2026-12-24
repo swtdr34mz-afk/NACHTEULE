@@ -85,6 +85,12 @@ jobs:
           cmake -B build-std -G Ninja -DCMAKE_BUILD_TYPE=Release -DSWTD_STANDARD=ON -DNE_FORMATS=VST3
           cmake --build build-std --target StandardTest
           HOME=$(mktemp -d) xvfb-run -a $(find build-std -name StandardTest -type f | head -1)
+      - name: the scale of an MTS-ESP master (common/tools/tuning_test.cpp)
+        run: |
+          sudo curl -fsSL -o /usr/local/lib/libMTS.so https://raw.githubusercontent.com/ODDSound/MTS-ESP/f214739b8832e7f297cb9970d0c0efbf783f1462/libMTS/Linux/x86_64/libMTS.so
+          echo "03d23cb8d64ae246ceb416a7323cb230c5748c4b58d52a7c288d2c93ea3b7de5  /usr/local/lib/libMTS.so" | sha256sum -c
+          cmake --build build-std --target TuningTest
+          HOME=$(mktemp -d) xvfb-run -a $(find build-std -name TuningTest -type f | head -1)
       - uses: actions/upload-artifact@v4
         with:
           name: NACHTEULE-panel

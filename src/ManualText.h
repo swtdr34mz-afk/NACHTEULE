@@ -69,6 +69,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "Show it", "Post your best sound in the preset channel on Discord." },
     { 'H', "Extras", "" },
     { 'R', "Half pedal", "With a continuous sustain pedal the dampers only brush the tines when it is half down. An on/off pedal works as always." },
+    { 'R', "MTS-ESP", "Plays in the scale of M1CR0 or any other MTS-ESP master in your project. Nothing to switch on, held notes follow." },
     { 'R', "MIDI Learn", "Right-click any control, pick MIDI Learn, move a knob on your controller." },
     { 'R', "Your sounds", "Click the display for \"Save as\", \"Delete\" and \"Open the folder\". Files can be shared: put a friend's into the same folder." },
     { 'R', "Any size", "Drag the window's corner. The size is remembered." },

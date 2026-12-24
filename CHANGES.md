@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Microtuning: it plays in the scale of M1CR0 or any other MTS-ESP master in your project, every key and every sound. Held notes follow when the scale changes <!-- no-announce -->
 
 ## 1.2
 - The high keys are softer: from C5 up they no longer jump out louder than the warm middle.
