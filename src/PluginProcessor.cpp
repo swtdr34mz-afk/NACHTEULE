@@ -16,7 +16,7 @@ juce::String nt::shownAs(int param, float v)
     if (u == "Hz") return (v < 10 ? juce::String(v, 2) : juce::String(juce::roundToInt(v))) + " Hz";
     if (u == "s") return juce::String(juce::roundToInt(v * 1000)) + " ms";
     if (u == "sec") return juce::String(v, 1) + " s";
-    if (u == "x") return juce::String(v, 2) + " x";
+    if (u == "x") return juce::String(ne::decayOf(v), 2) + " x";
     const int pc = juce::roundToInt(v * 100); return (d.lo < 0 && pc > 0 ? "+" : "") + juce::String(pc);
 }
 juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
@@ -33,7 +33,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NachteuleProcessor::layout()
         r.setSkewForCentre(d.mid);
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
-            .withValueFromStringFunction([p](const juce::String &t) { const float v = t.getFloatValue(); const juce::String u(DEF[p].unit); return u == "s" ? v * 0.001f : u.isEmpty() ? v * 0.01f : v; })));
+            .withValueFromStringFunction([p](const juce::String &t) { const float v = t.getFloatValue(); const juce::String u(DEF[p].unit); if (u == "x") { float a = DEF[p].lo, b = DEF[p].hi; for (int i = 0; i < 24; i++) { const float m = 0.5f * (a + b); (ne::decayOf(m) < v ? a : b) = m; } return 0.5f * (a + b); } return u == "s" ? v * 0.001f : u.isEmpty() ? v * 0.01f : v; })));
     }
     return l;
 }
@@ -51,7 +51,7 @@ bool NachteuleProcessor::isBusesLayoutSupported(const BusesLayout &l) const
 static ne::Voicing voicing(const NachteuleProcessor &p)
 {
     ne::Voicing v; v.voicing = p.value(VOICING); v.distance = p.value(DISTANCE); v.hammer = p.value(HAMMER); v.bell = 0.5f * p.value(BELL);
-    v.decay = p.value(DECAY); v.mechanics = p.value(NOISE); v.spread = p.value(SPREAD); v.cleanLow = p.value(CLEARLOW) > 0.5f ? 1.0f : 0.0f; return v;
+    v.decay = ne::decayOf(p.value(DECAY)); v.mechanics = ne::noiseOf(p.value(NOISE)); v.click = ne::clickOf(p.value(NOISE)); v.spread = p.value(SPREAD); v.cleanLow = p.value(CLEARLOW) > 0.5f ? 1.0f : 0.0f; return v;
 }
 static ne::PreParams preamp(const NachteuleProcessor &p)
 {
@@ -151,7 +151,7 @@ void NachteuleProcessor::setCurrentProgram(int index)
 void NachteuleProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto st = apvts.copyState();
-    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
+    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("curve", CURVE, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
     midiLearn.save(st, *this);
     if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
 }
@@ -160,6 +160,10 @@ void NachteuleProcessor::setStateInformation(const void *data, int size)
     if (auto xml = getXmlFromBinary(data, size))
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
+            if ((int)t.getProperty("curve", 1) < CURVE) for (int p : { DECAY, NOISE }) {
+                auto c = t.getChildWithProperty("id", DEF[p].id); const float v = c.isValid() ? (float)c.getProperty("value", 0.0) : 0.0f;
+                if (c.isValid() && std::isfinite(v)) c.setProperty("value", fromBefore(p, v), nullptr);
+            }
             uiScale = (double)t.getProperty("uiScale", 0.0);
             program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());
             midiLearn.load(t, *this); apvts.replaceState(t);

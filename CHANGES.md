@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- DECAY reaches much further at both ends: from a short pluck to notes that hardly fade.
+- NOISE is clearly audible in its upper half now, with the click of the keys on top. INIT, the factory presets, your own sounds and your projects sound as before.
 
 ## 1.0
 - First version: an electric piano in the spirit of the Rhodes MK8. 88 hammers, steel tines and magnetic pickups, calculated while you play, no samples.

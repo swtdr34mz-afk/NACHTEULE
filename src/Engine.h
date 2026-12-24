@@ -15,12 +15,18 @@ constexpr int LO=21, HI=108, NK=HI-LO+1, NM=6;         // 88 keys, A0..C8
 constexpr int E1=28-LO, SHOWN=73;                       // the panel shows the 73 from E1 to E7
 inline double lerpTab(const double*x,const double*y,int n,double k){ if(k<=x[0])return y[0]; for(int i=1;i<n;i++) if(k<x[i]) return y[i-1]+(y[i]-y[i-1])*(k-x[i-1])/(x[i]-x[i-1]); return y[n-1]; }
 struct Rng{ unsigned s=77; double operator()(){ s=s*1664525u+1013904223u; return (s>>8)/8388608.0-1; } };
+/* the knobs DECAY (0.3 .. 2) and NOISE (0 .. 2): even steps for the ear, so both ends are clearly heard. DECAY 1 .. 1.3 is as it reads. */
+inline float decayOf(float k){ const float u=std::max(0.f,(k-1.3f)/.7f),d=std::max(0.f,(1-k)/.7f); return k*(1+1.2f*u*u)*(1-.55f*d*d); }
+inline float noiseOf(float k){ return k*std::pow(10.f,20.f*std::pow(std::max(0.f,k)*.5f,2.5f)/20); }
+/* where a knob of version 1.0 stands on the new way, so that an older project or sound keeps its tone */
+template<class F> inline float standsAt(F f,float old,float lo,float hi){ for(int i=0;i<30;i++){ const float m=.5f*(lo+hi); (f(m)<old?lo:hi)=m; } return .5f*(lo+hi); }
+inline float clickOf(float k){ const float u=std::clamp((k-.8f)/1.2f,0.f,1.f); return u*u*.9f; }
 struct Voicing{ // what a piano technician can turn
   float voicing=0;   // tine height at the pickup: - fuller, + more overtones
   float distance=0;  // pickup distance: + closer = more growl
   float hammer=0;    // tip hardness
   float bell=1;      // upper bending modes
-  float decay=1; float sympathy=1; float mechanics=1; float age=1; float cleanLow=1;
+  float decay=1; float sympathy=1; float mechanics=1; float click=0; float age=1; float cleanLow=1;
   float spread=0;    // every tine its own place: low left, high right, the bass in the middle; only levels, so mono stays the same
   };
 class Engine{
@@ -28,7 +34,7 @@ class Engine{
     float off,oy,S,g,last,hp,hpk,dmp,cut,cutT=0,m1,K; bool held=false,on=false,contact=false; float hx,hv,hm; double f0; float nz; float sp[12]; float off0,S0,K0,hm0,oT,sT,gT,bT,bell=1,ds,dk=1; double A5,tilt; float place=0,pan=0; };
   static constexpr int NP=(NK+3)/4*4,MAX=32; // the other tines' answer, all keys side by side, at the host's rate
   struct Sym{ float re[2][NP]{},im[2][NP]{},c[2][NP]{},s[2][NP]{},r[2][NP]{}; };
-  Key k[NK]; Sym sy; float cl=.9992f; double fs=192000; bool ped=false; float rest=1; /* how firmly the dampers lie on the tines: 1 pedal up .. 0 all lifted */ float kn[3][2]{},kc[3],ks[3],kr[3]; float dt; Voicing vo;
+  Key k[NK]; Sym sy; float cl=.9992f; double fs=192000; bool ped=false; float rest=1; /* how firmly the dampers lie on the tines: 1 pedal up .. 0 all lifted */ static constexpr int NN=4; float kn[NN][2]{},kc[NN],ks[NN],kr[NN]; float dt; Voicing vo;
   float coil[4]{},coil2[4]{},hist2[256+128]{}; bool wide=false; float cb[5]; Rng rn; unsigned turn=0;
   int OS=4; float symK=1.6e-7f; int quiet=0; std::vector<float> fir; float hist[256+128]{}; int hp=0;
 public:
@@ -36,7 +42,7 @@ public:
   double AS(int m)const{ static const double K[]={24,35,45,50,57,62,65,71,76,81,88,100},A[]={.22,.21,.18,.15,.10,.08,.065,.055,.038,.024,.014,.008}; return lerpTab(K,A,12,m); }
   void prepare(double hostRate,const Voicing&v=Voicing(),unsigned serial=77){ OS=hostRate>64000?2:4; fs=hostRate*OS; symK=(float)(1.6e-7*176400/fs); quiet=1<<30; dt=float(1/fs); vo=v; rn.s=serial; pedal(false); sy=Sym(); cl=(float)std::pow(.9998,176400*1./hostRate);
     for(int i=0;i<SHOWN;i++)build(E1+i); for(int i=0;i<E1;i++)build(i); for(int i=E1+SHOWN;i<NK;i++)build(i);
-    const double kf[3]={118,205,390},kt[3]={.028,.017,.008}; for(int i=0;i<3;i++){ kc[i]=cos(2*NE_PI*kf[i]/fs);ks[i]=sin(2*NE_PI*kf[i]/fs);kr[i]=exp(-1/(kt[i]*fs));kn[i][0]=kn[i][1]=0; }
+    const double kf[NN]={118,205,390,1750},kt[NN]={.028,.017,.008,.0035}; /* the key bed, the frame, the wood and (NOISE far up) the click */ for(int i=0;i<NN;i++){ kc[i]=cos(2*NE_PI*kf[i]/fs);ks[i]=sin(2*NE_PI*kf[i]/fs);kr[i]=exp(-1/(kt[i]*fs));kn[i][0]=kn[i][1]=0; }
     double w=2*NE_PI*5200/fs,Q=.8,al=sin(w)/2/Q,a0=1+al; cb[0]=(1-cos(w))/2/a0;cb[1]=2*cb[0];cb[2]=cb[0];cb[3]=-2*cos(w)/a0;cb[4]=(1-al)/a0; memset(coil,0,sizeof coil);
     int N=128; fir.resize(N); double sum=0; for(int i=0;i<N;i++){ double t=i-(N-1)/2.0,fc=.44/OS*1.0,x=2*fc*(t==0?1:sin(2*NE_PI*fc*t)/(2*NE_PI*fc*t)),u=(double)i/(N-1); x*=.42-.5*cos(2*NE_PI*u)+.08*cos(4*NE_PI*u); fir[i]=(float)x; sum+=x; } for(auto&x:fir)x/=(float)sum; memset(hist,0,sizeof hist); memset(hist2,0,sizeof hist2); memset(coil2,0,sizeof coil2); wide=vo.spread>0; }
   void build(int i){ int m=LO+i; Key&q=k[i]; q=Key(); const double age=vo.age; double t=440*pow(2,(m-69)/12.0+rn()*1.6*age/1200); q.f0=t;
@@ -76,8 +82,8 @@ public:
   inline void step(Key&q,float&x,float&y,float open){ // one oversampled tick of one key
     float F=0; if(q.contact){ float sx=0,sv=0; for(int n=0;n<NM;n++){ sx+=q.vs[n]*q.im[n]*q.iw[n]; sv+=q.vs[n]*q.re[n]; } float c=q.hx-sx; if(c>0){ q.nz=1; F=q.K*c*c*std::max(0.f,1+.45f*(q.hv-sv)); F=std::min(F,q.hm*3.f/(dt*6)); } else if(q.nz>0) q.contact=false; q.hv-=F/q.hm*dt; q.hx+=q.hv*dt; if(q.hv<-.5f&&c<=0)q.contact=false; }
     float J=F*q.m1*dt; x=y=0; for(int n=0;n<NM;n++){ float gh=1-(1-q.gh[n])*q.dk, r=gh+(q.gd[n]-gh)*q.dmp, a=q.re[n]+J*q.vs[n], b=q.im[n]; q.re[n]=(a*q.c[n]-b*q.s[n])*r; q.im[n]=(a*q.s[n]+b*q.c[n])*r; float d=q.vt[n]*q.im[n]*q.iw[n]; if(n==2)y=d; else if(n<3)x+=d; else x+=d*q.bell; } }
-  void noteOn(int m,float v,float cut=0){ while(m<LO)m+=12; while(m>HI)m-=12; quiet=0; Key&q=k[m-LO]; const bool sounding=q.on; if(!q.on){ q.off=q.oT;q.S=q.sT;q.g=q.gT;q.bell=q.bT; q.last=field(-q.off,-q.oy);} strike(q,std::clamp(v,.02f,1.f)); q.held=true; q.cutT=cut*vo.cleanLow; if(!sounding)q.cut=q.cutT; float a=(.00055f*v*v+.0001f)*vo.mechanics; kn[0][1]+=a;kn[1][1]+=a*.8f;kn[2][1]+=a*.5f*v; }
-  void noteOff(int m){ while(m<LO)m+=12; while(m>HI)m-=12; Key&q=k[m-LO]; if(q.held){ kn[0][1]+=.00025f*vo.mechanics; kn[1][1]-=.00015f*vo.mechanics; } q.held=false; }
+  void noteOn(int m,float v,float cut=0){ while(m<LO)m+=12; while(m>HI)m-=12; quiet=0; Key&q=k[m-LO]; const bool sounding=q.on; if(!q.on){ q.off=q.oT;q.S=q.sT;q.g=q.gT;q.bell=q.bT; q.last=field(-q.off,-q.oy);} strike(q,std::clamp(v,.02f,1.f)); q.held=true; q.cutT=cut*vo.cleanLow; if(!sounding)q.cut=q.cutT; float a=(.00055f*v*v+.0001f)*vo.mechanics; kn[0][1]+=a;kn[1][1]+=a*.8f;kn[2][1]+=a*.5f*v; kn[3][1]+=a*vo.click; }
+  void noteOff(int m){ while(m<LO)m+=12; while(m>HI)m-=12; Key&q=k[m-LO]; if(q.held){ kn[0][1]+=.00025f*vo.mechanics; kn[1][1]-=.00015f*vo.mechanics; kn[3][1]+=.00008f*vo.mechanics*vo.click; } q.held=false; }
   void pedal(bool p){ pedal(p?1.f:0.f); }
   // half pedal: from a quarter of the way the felts leave the tines, first they only brush them; at three quarters all are free
   void pedal(float way){ const float f=std::clamp((.75f-way)*2,0.f,1.f); rest=f*f*f; ped=f<=0; }
@@ -113,11 +119,11 @@ private:
       float e[MAX]; for(int j=0;j<n;j++){ e[j]=0; for(int a=0;a<OS;a++)e[j]+=o[j*OS+a]; } float top=0;
       for(int h=0;h<2;h++)for(int i=0;i<NP;i+=4){ F4 a=F4::load(sy.re[h]+i),b=F4::load(sy.im[h]+i); const F4 c=F4::load(sy.c[h]+i),t=F4::load(sy.s[h]+i),g=F4::load(go[h]+i),x=F4::load(ex+i)*F4(h?.35f:1.f),p=F4::load(pn+i); for(int j=0;j<n;j++){ a=a+x*F4(e[j]); const F4 u=(a*c-b*t)*g; b=(a*t+b*c)*g; a=u; so[j]+=sum(u); sd[j]+=sum(u*p); } a.store(sy.re[h]+i); b.store(sy.im[h]+i); const float l=sum(a*a+b*b); top=std::max(top,l); if(l<1e-16f)for(int q=0;q<4;q++)sy.re[h][i+q]=sy.im[h][i+q]=0; }
       if(top>4e-12f)busy=true; }
-    const int L=(int)fir.size(); for(int j=0;j<n;j++){ for(int a=0;a<OS;a++){ const int t=j*OS+a; float x=o[t]+so[j],y=d[t]+sd[j]; for(int i=0;i<3;i++){ const float u=kn[i][0]*kc[i]-kn[i][1]*ks[i],v=kn[i][0]*ks[i]+kn[i][1]*kc[i]; kn[i][0]=u*kr[i];kn[i][1]=v*kr[i]; x+=kn[i][0]; }
+    const int L=(int)fir.size(); for(int j=0;j<n;j++){ for(int a=0;a<OS;a++){ const int t=j*OS+a; float x=o[t]+so[j],y=d[t]+sd[j]; for(int i=0;i<NN;i++){ const float u=kn[i][0]*kc[i]-kn[i][1]*ks[i],v=kn[i][0]*ks[i]+kn[i][1]*kc[i]; kn[i][0]=u*kr[i];kn[i][1]=v*kr[i]; x+=kn[i][0]; }
         const float z=cb[0]*x+cb[1]*coil[0]+cb[2]*coil[1]-cb[3]*coil[2]-cb[4]*coil[3]; coil[1]=coil[0];coil[0]=x;coil[3]=coil[2];coil[2]=z; float z2=0; if(wide){ z2=cb[0]*y+cb[1]*coil2[0]+cb[2]*coil2[1]-cb[3]*coil2[2]-cb[4]*coil2[3]; coil2[1]=coil2[0];coil2[0]=y;coil2[3]=coil2[2];coil2[2]=z2; }
         hist[hp]=z; hist2[hp]=z2; if(hp<128){ hist[hp+256]=z; hist2[hp+256]=z2; } hp=(hp+1)&255; }
       const int at=(hp-L)&255; F4 a(0.f),b(0.f); for(int i=0;i<L;i+=4){ const F4 f=F4::load(&fir[(size_t)i]); a=a+f*F4::load(hist+at+i); if(wide)b=b+f*F4::load(hist2+at+i); } m[j]=sum(a); s[j]=sum(b); }
-    for(int i=0;i<3;i++)if(std::fabs(kn[i][0])+std::fabs(kn[i][1])<1e-12f)kn[i][0]=kn[i][1]=0;
+    for(int i=0;i<NN;i++)if(std::fabs(kn[i][0])+std::fabs(kn[i][1])<1e-12f)kn[i][0]=kn[i][1]=0;
     quiet=busy?0:quiet+n; }
 };
 }
