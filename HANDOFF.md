@@ -1,6 +1,6 @@
 # HANDOFF – NACHTEULE
 
-**Stand 24.12.2026:** 1.1 ist freigegeben (PR #2): DECAY und NOISE wirken über den ganzen Reglerweg (`decayOf`, `noiseOf`, `clickOf` in Engine.h). Projekte und eigene Sounds aus 1.0 werden beim Laden umgerechnet (`fromBefore`, Projekt `curve` 2, Sound `format` 2); aufgezeichnete Automation nicht.
+**Stand 24.12.2026:** 1.2 freigegeben (hohe Tasten ab C5 sanfter, `TK`/`TV` in `Engine.h`), 1.1 brachte DECAY und NOISE mit mehr Weg.
 **Nächster Schritt:** nichts Festes, Rückmeldungen abwarten. Änderungen auf neuem Branch von `main`, Notizen unter `## Unreleased`. Nicht von Hand in FL Studio, Cubase oder auf einem echten Mac geprüft (nur automatische Tests).
 
 **Entschieden**
@@ -15,6 +15,7 @@
 - Eigene Sounds: Dokumente/swtdr34mz/NACHTEULE/Presets.
 
 **Gelernt (jeweils mit Test)**
+- Hohe Tasten nicht wieder anheben: der EQ von INIT (MID +11 dB bei 1400 Hz) trifft ihre Grundtöne. Immer durch INIT und gehörrichtig (A) messen, höchstens etwa 6 dB über dem mittleren C.
 - Chorus: zweite Welle braucht eigene Uhr (Klick bei jedem Umlauf). Schutz am Ausgang nie ohne Vorausschau. CLEAR LOW auf klingender Taste gleiten lassen. Dämpferwerte unter 1e-6 auf 0 (Denormals = 6-fache Last).
 - Glocken-Moden im Bass kurz und leise halten, sie reiben am 7. Oberton. Akkorde immer mitmessen: Fremdtöne ≤ −35 dB bei DRIVE 0.
 
