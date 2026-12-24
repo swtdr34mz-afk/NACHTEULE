@@ -1,6 +1,6 @@
 # HANDOFF – NACHTEULE
 
-**Stand 23.12.2026:** Version 1.0 ist veröffentlicht (Windows, macOS, Linux), dazu Homepage-Karte, Manual, P0RT4L und Discord-Post.
+**Stand 24.12.2026:** 1.1 ist freigegeben (PR #2): DECAY und NOISE wirken über den ganzen Reglerweg (`decayOf`, `noiseOf`, `clickOf` in Engine.h). Projekte und eigene Sounds aus 1.0 werden beim Laden umgerechnet (`fromBefore`, Projekt `curve` 2, Sound `format` 2); aufgezeichnete Automation nicht.
 **Nächster Schritt:** nichts Festes, Rückmeldungen abwarten. Änderungen auf neuem Branch von `main`, Notizen unter `## Unreleased`. Nicht von Hand in FL Studio, Cubase oder auf einem echten Mac geprüft (nur automatische Tests).
 
 **Entschieden**
