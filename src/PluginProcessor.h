@@ -32,6 +32,9 @@ inline const char *const GROUP[NPARAM] = { "tine", "tine", "tine", "tine", "tine
     "chorus", "chorus", "chorus", "delay", "delay", "delay", "reverb", "reverb", "reverb", "tine", "feel", "output" };
 /* sounds to learn from; whatever is not named stands on its start value */
 struct Set { int p; float v; };
+/* DECAY and NOISE got a new way after 1.0 ("curve" 2 in a project, "format" 2 in a sound) */
+constexpr int CURVE = 2;
+inline float fromBefore(int p, float v) { return p == DECAY ? ne::standsAt(ne::decayOf, v, DEF[p].lo, DEF[p].hi) : p == NOISE ? ne::standsAt(ne::noiseOf, v, DEF[p].lo, DEF[p].hi) : v; }
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()
 {

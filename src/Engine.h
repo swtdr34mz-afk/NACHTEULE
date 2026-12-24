@@ -18,6 +18,8 @@ struct Rng{ unsigned s=77; double operator()(){ s=s*1664525u+1013904223u; return
 /* the knobs DECAY (0.3 .. 2) and NOISE (0 .. 2): even steps for the ear, so both ends are clearly heard. DECAY 1 .. 1.3 is as it reads. */
 inline float decayOf(float k){ const float u=std::max(0.f,(k-1.3f)/.7f),d=std::max(0.f,(1-k)/.7f); return k*(1+1.2f*u*u)*(1-.55f*d*d); }
 inline float noiseOf(float k){ return k*std::pow(10.f,20.f*std::pow(std::max(0.f,k)*.5f,2.5f)/20); }
+/* where a knob of version 1.0 stands on the new way, so that an older project or sound keeps its tone */
+template<class F> inline float standsAt(F f,float old,float lo,float hi){ for(int i=0;i<30;i++){ const float m=.5f*(lo+hi); (f(m)<old?lo:hi)=m; } return .5f*(lo+hi); }
 inline float clickOf(float k){ const float u=std::clamp((k-.8f)/1.2f,0.f,1.f); return u*u*.9f; }
 struct Voicing{ // what a piano technician can turn
   float voicing=0;   // tine height at the pickup: - fuller, + more overtones

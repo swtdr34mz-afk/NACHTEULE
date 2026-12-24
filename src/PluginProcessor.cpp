@@ -151,7 +151,7 @@ void NachteuleProcessor::setCurrentProgram(int index)
 void NachteuleProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto st = apvts.copyState();
-    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
+    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("curve", CURVE, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
     midiLearn.save(st, *this);
     if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
 }
@@ -160,6 +160,10 @@ void NachteuleProcessor::setStateInformation(const void *data, int size)
     if (auto xml = getXmlFromBinary(data, size))
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
+            if ((int)t.getProperty("curve", 1) < CURVE) for (int p : { DECAY, NOISE }) {
+                auto c = t.getChildWithProperty("id", DEF[p].id); const float v = c.isValid() ? (float)c.getProperty("value", 0.0) : 0.0f;
+                if (c.isValid() && std::isfinite(v)) c.setProperty("value", fromBefore(p, v), nullptr);
+            }
             uiScale = (double)t.getProperty("uiScale", 0.0);
             program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());
             midiLearn.load(t, *this); apvts.replaceState(t);
