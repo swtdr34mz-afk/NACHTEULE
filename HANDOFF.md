@@ -20,3 +20,5 @@
 - Glocken-Moden im Bass kurz und leise halten, sie reiben am 7. Oberton. Akkorde immer mitmessen: Fremdtöne ≤ −35 dB bei DRIVE 0.
 
 **Offen:** Section Zoom fehlt (Fenster ist frei skalierbar); evtl. später Bläser-Schicht.
+
+- MTS-ESP (24.12.2026): `swtd::Tuning tuning` in the processor, the engines read `tuned[key]` in semitones all the time. Check: target `TuningTest` (`-DSWTD_STANDARD=ON`, needs /usr/local/lib/libMTS.so, see build.yml). Not checked by hand: M1CR0 and this plugin together in a DAW.

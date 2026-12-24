@@ -81,6 +81,7 @@ void NachteuleProcessor::controls()
 void NachteuleProcessor::handle(const juce::MidiMessage &m)
 {
     if (m.isNoteOn()) {
+        if (tuning.skips(m.getNoteNumber())) return;
         const int n = m.getNoteNumber();
         int below = 0; for (int i = 0; i < n; i++) if (down[i] > 0) below = 1;
         const float s = value(SAG) / 3.0f, v = m.getFloatVelocity(); Move h; h.on = true; h.note = n;
@@ -118,7 +119,7 @@ void NachteuleProcessor::render(float *l, float *r, int n)
 }
 void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
 {
-    juce::ScopedNoDenormals nd;
+    juce::ScopedNoDenormals nd; tuning.update(); engine.tuned = tuning.semis;
     const int n = buf.getNumSamples();
     if (L.empty()) return;
     /* in pieces of the buffer's size: a host may send more than it announced, and nothing is allocated here */
