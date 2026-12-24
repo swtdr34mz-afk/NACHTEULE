@@ -1,6 +1,6 @@
 # HANDOFF – NACHTEULE
 
-**Stand 24.12.2026:** 1.2 freigegeben (hohe Tasten ab C5 sanfter, `TK`/`TV` in `Engine.h`), 1.1 brachte DECAY und NOISE mit mehr Weg.
+**Stand 24.12.2026:** 1.2 freigegeben (hohe Tasten ab C5 sanfter, `TK`/`TV` in `Engine.h`), 1.1 brachte DECAY und NOISE mit mehr Weg (`decayOf`, `noiseOf`, `clickOf`); Projekte und eigene Sounds aus 1.0 werden beim Laden umgerechnet (`fromBefore`, Projekt `curve` 2, Sound `format` 2), aufgezeichnete Automation nicht.
 **Nächster Schritt:** nichts Festes, Rückmeldungen abwarten. Änderungen auf neuem Branch von `main`, Notizen unter `## Unreleased`. Nicht von Hand in FL Studio, Cubase oder auf einem echten Mac geprüft (nur automatische Tests).
 
 **Entschieden**
