@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
 
 ## 1.3
 - Microtuning: it plays in the scale of M1CR0 or any other MTS-ESP master in your project, every key and every sound. Held notes follow when the scale changes <!-- no-announce -->

@@ -92,6 +92,7 @@ void NachteuleProcessor::handle(const juce::MidiMessage &m)
     } else if (m.isNoteOff()) {
         const int n = m.getNoteNumber(); down[n] = 0; Move h; h.note = n; h.in = lag[n]; put(h);
     } else if (m.isController() && m.getControllerNumber() == 64) engine.pedal((float)m.getControllerValue() / 127.0f);
+    else if (m.isController() && m.getControllerNumber() == 121) engine.pedal(0.0f);   /* (121: all controllers back - the pedal is up) */
     else if (m.isAllNotesOff() || m.isAllSoundOff()) { engine.allOff(); waiting = 0; std::fill(std::begin(down), std::end(down), 0); }
 }
 void NachteuleProcessor::put(Move h)
