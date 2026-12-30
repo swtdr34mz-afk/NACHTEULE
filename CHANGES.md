@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Brighter again: from C5 up the keys are back in front, in every sound. A little softer in the high middle than in 1.1, so they do not bite.
 
 ## 1.4
 - Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
