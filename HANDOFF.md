@@ -15,6 +15,7 @@
 - Eigene Sounds: Dokumente/swtdr34mz/NACHTEULE/Presets.
 
 **Gelernt (jeweils mit Test)**
+- VIBRATO ist ein Tremolo (beide Seiten gleich), kein Panning. So gewollt, nicht zurückbauen.
 - Hohe Tasten (`TK`/`TV` in `Engine.h`): 1.0/1.1 zu scharf (INIT +13 dB über dem mittleren C, gehörrichtig), 1.2 bis 1.4 zu dumpf (VELVET, NEON FOG, NIGHT SHIFT bis -5 dB). Jetzt etwa 3 dB unter 1.1. Immer mit ALLEN vier Presets messen, nicht nur mit INIT.
 - Chorus: zweite Welle braucht eigene Uhr (Klick bei jedem Umlauf). Schutz am Ausgang nie ohne Vorausschau. CLEAR LOW auf klingender Taste gleiten lassen. Dämpferwerte unter 1e-6 auf 0 (Denormals = 6-fache Last).
 - Glocken-Moden im Bass kurz und leise halten, sie reiben am 7. Oberton. Akkorde immer mitmessen: Fremdtöne ≤ −35 dB bei DRIVE 0.

@@ -3,7 +3,7 @@
 #include "SwtdHelp.h"
 
 static const swtd::ManLine kManual[] = {
-    { 'P', "An electric piano in the spirit of the Rhodes MK8: 88 hammers, steel tines and magnetic pickups, calculated while you play. No samples. The lid is open, so you can watch them move. With SAG, a stereo vibrato, chorus, delay and reverb.", "" },
+    { 'P', "An electric piano in the spirit of the Rhodes MK8: 88 hammers, steel tines and magnetic pickups, calculated while you play. No samples. The lid is open, so you can watch them move. With SAG, a tremolo, chorus, delay and reverb.", "" },
     { 'H', "A sound in 10 seconds", "" },
     { 'R', "STEP 1 Load it", "Put NACHTEULE on an instrument track. It's under the maker swtdr34mz." },
     { 'R', "STEP 2 Play soft, then hard", "Soft keys sing, hard keys bark. Watch the hammers. Every note you play is one of them flying." },
@@ -45,8 +45,8 @@ static const swtd::ManLine kManual[] = {
     { 'R', "FREQ", "Where MID works, 100 Hz to 2 kHz." },
     { 'R', "HIGH", "Bite and edge, around 3 kHz." },
     { 'S', "Vibrato", "" },
-    { 'P', "The famous one: the sound wanders from left to right.", "" },
-    { 'R', "VIBRATO RATE", "How fast it wanders." },
+    { 'P', "The famous one: the sound breathes, louder and softer, the same on both sides.", "" },
+    { 'R', "VIBRATO RATE", "How fast it breathes." },
     { 'R', "VIBRATO DEPTH", "How far." },
     { 'R', "WAVE", "How it moves: square, ramp, triangle or sine. A click goes to the next." },
     { 'S', "Chorus", "" },
