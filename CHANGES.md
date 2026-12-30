@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.5
 - VIBRATO is a real tremolo now: the sound gets louder and softer, the same on both sides, instead of wandering from left to right.
 - Brighter again: from C5 up the keys are back in front, in every sound. A little softer in the high middle than in 1.1, so they do not bite.
 
