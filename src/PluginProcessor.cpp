@@ -140,7 +140,7 @@ void NachteuleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiB
     float lv[ne::SHOWN] {}; bool up[ne::SHOWN] {};      /* the panel shows 73 keys; what lies outside moves the outermost */
     for (int k = 0; k < ne::NK; k++) { const int i = juce::jlimit(0, ne::SHOWN - 1, k - ne::E1); lv[i] = juce::jmax(lv[i], engine.level(k)); up[i] |= engine.open(k); }
     for (int i = 0; i < ne::SHOWN; i++) { shown[i] = lv[i]; lifted[i] = up[i]; }
-    const float sway = now.panDepth * pre.sway(); lamp[0] = juce::jlimit(0.0f, 1.0f, 0.5f - 0.5f * sway); lamp[1] = juce::jlimit(0.0f, 1.0f, 0.5f + 0.5f * sway);
+    const float sway = now.panDepth * pre.sway(); lamp[0] = juce::jlimit(0.0f, 1.0f, 0.5f + 0.5f * sway); lamp[1] = juce::jlimit(0.0f, 1.0f, 0.5f + 0.5f * sway);
 }
 void NachteuleProcessor::setCurrentProgram(int index)
 {

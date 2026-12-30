@@ -20,7 +20,7 @@ static const swtd::TipText kTips[] = {
     { "MID", u8"Up or down around the frequency FREQ sets." },
     { "FREQ", u8"Where MID works, 100 Hz to 2 kHz." },
     { "HIGH", u8"Bite and edge, around 3 kHz." },
-    { "VIBRATO RATE", u8"How fast it wanders." },
+    { "VIBRATO RATE", u8"How fast it breathes." },
     { "VIBRATO DEPTH", u8"How far." },
     { "WAVE", u8"How it moves: square, ramp, triangle or sine. A click goes to the next." },
     { "CHORUS RATE", u8"Its speed." },

@@ -68,8 +68,8 @@ public:
       sw[a]=std::max(pk,a?sw[a-1]*1.02:0); }
     q=keep; double lg[G],ls[G]; for(int a=0;a<G;a++){lg[a]=log(sw[a]);ls[a]=log(spd[a]);} double top=exp(lerpTab(ls,lg,G,log(3.0))); q.S=(float)(AH(m)/top);
     for(int a=0;a<12;a++){ double r=AS(m)/AH(m),v=a/11.0; q.sp[a]=(float)exp(lerpTab(lg,ls,G,log(top*pow(r,(1-v)/.8)))); }
-    /* the level of the keys. Going up it falls: the ear hears 1 .. 4 kHz loudest and the EQ lifts just that, so an even level bit in the ears from C5 on */
-    static const double TK[]={24,57,60,64,68,72,76,80,84,88,100},TV[]={3.96,0,0,-.8,-2,-4.4,-6,-7.8,-9.2,-10.5,-12}; q.tilt=lerpTab(TK,TV,11,m); q.thud=(float)pow(10,std::min(0.,q.tilt)/20); q.A5=AS(m)*pow(AH(m)/AS(m),.55); q.off0=q.off; q.S0=q.S; q.K0=q.K; q.ds=1; voice(q); q.off=q.oT;q.S=q.sT;q.g=q.gT;q.bell=q.bT; q.dmp=1; q.hpk=(float)(1-exp(-2*NE_PI*t*1.1/fs)); q.last=field(-q.off,-q.oy);
+    /* the level of the keys. 1.0 bit in the ears from C5 on (the EQ of INIT lifts just those), 1.2 took up to 10 dB off and the piano was dull: now about 3 dB below 1.0 */
+    static const double TK[]={24,57,60,64,68,72,76,80,84,88,100},TV[]={3.96,0,0,.5,1.1,.6,.1,-.9,-2.4,-3.9,-7}; q.tilt=lerpTab(TK,TV,11,m); q.thud=(float)pow(10,std::min(0.,q.tilt)/20); q.A5=AS(m)*pow(AH(m)/AS(m),.55); q.off0=q.off; q.S0=q.S; q.K0=q.K; q.ds=1; voice(q); q.off=q.oT;q.S=q.sT;q.g=q.gT;q.bell=q.bT; q.dmp=1; q.hpk=(float)(1-exp(-2*NE_PI*t*1.1/fs)); q.last=field(-q.off,-q.oy);
     for(int h=0;h<2;h++){ const double fb=fs/OS,w=2*NE_PI*t*(h+1)*(1+rn()*.0004); symw[h][i]=w/fb; sy.c[h][i]=(float)cos(w/fb);sy.s[h][i]=(float)sin(w/fb);sy.r[h][i]=(float)pow(10,-d*1.2/20/fb); } }
   /* the scale of the session (MTS-ESP), semitones for each key: a tine is as much longer or shorter as it takes, also while it rings */
   const float*tuned=nullptr;
