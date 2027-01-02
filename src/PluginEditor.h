@@ -3,6 +3,7 @@
 /* The instrument with its lid open: hammers, tines, tone bars and pickups move with every note; below them the front.
  * All parts are rendered 3D models (tools/design), this code only moves them. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -93,5 +94,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     NachteuleProcessor &proc; bool ready = false;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NachteuleEditor)
 };

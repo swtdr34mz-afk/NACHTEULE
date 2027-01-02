@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Windows: the window needs less processor while knobs move <!-- no-announce -->
 
 ## 1.5
 - VIBRATO is a real tremolo now: the sound gets louder and softer, the same on both sides, instead of wandering from left to right.
